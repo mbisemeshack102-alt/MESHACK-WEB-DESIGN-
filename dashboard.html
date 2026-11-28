@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin | MESHACK WEB DESIGN</title><style>
+*{box-sizing:border-box}body{margin:0;background:#071426;color:#edf4ff;font-family:Arial,sans-serif;padding:20px}main{max-width:1000px;margin:auto}h1,h2{color:#ff965e}section,.panel{background:#10233b;border:1px solid #203b5a;border-radius:14px;padding:20px;margin:18px 0}input,button{padding:12px;margin:6px 0;border-radius:8px;border:1px solid #36506e;width:100%}input{background:#071426;color:white}button{background:#ff7a35;color:#071426;font-weight:bold;cursor:pointer}button.secondary{background:#203b5a;color:white}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #36506e;vertical-align:top;overflow-wrap:anywhere}small{color:#a9bdd5}#app{display:none}.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:200px}.danger{background:#a83d3d;color:white}a{color:#ff965e}
+</style></head><body><main><h1>MESHACK WEB DESIGN</h1><p>Private admin dashboard</p>
+<section id="login"><h2>Admin sign in</h2><small>Use the admin account you created in Supabase Authentication.</small><input id="email" type="email" placeholder="Admin email" autocomplete="username"><input id="password" type="password" placeholder="Password" autocomplete="current-password"><button id="signin">Sign in</button><p id="loginStatus"></p></section>
+<div id="app"><section><div class="row"><div><h2>Messages</h2><button id="loadMessages" class="secondary">Refresh messages</button></div><div><h2>Subscribers</h2><button id="loadSubscribers" class="secondary">Refresh subscribers</button></div></div><button id="logout" class="danger">Sign out</button></section>
+<section><h2>Customer messages</h2><div id="messages"><small>Sign in and refresh to load.</small></div></section><section><h2>Newsletter subscribers</h2><div id="subscribers"><small>Sign in and refresh to load.</small></div></section></div>
+<p><a href="./">← Back to website</a></p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const client=window.supabase.createClient('https://oumxwommxwdpykwzqvfy.supabase.co','sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx');
+const login=document.getElementById('login'),app=document.getElementById('app'),status=document.getElementById('loginStatus');
+function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function showSession(session){if(session){login.style.display='none';app.style.display='block';}else{login.style.display='block';app.style.display='none';}}
+document.getElementById('signin').onclick=async()=>{status.textContent='Signing in...';let {data,error}=await client.auth.signInWithPassword({email:document.getElementById('email').value,password:document.getElementById('password').value});status.textContent=error?error.message:'Signed in.';if(data.session)showSession(data.session)};
+document.getElementById('logout').onclick=async()=>{await client.auth.signOut();showSession(null)};
+client.auth.onAuthStateChange((_event,session)=>showSession(session));
+async function load(table,target){target.textContent='Loading...';const {data,error}=await client.from(table).select('*').order('created_at',{ascending:false});if(error){target.textContent='Access error: '+error.message;return}if(!data.length){target.textContent='No records yet.';return}
+if(table==='messages'){target.innerHTML=data.map(x=>'<article class="panel"><b>'+escapeHTML(x.name)+'</b> · '+escapeHTML(x.email)+'<p>'+escapeHTML(x.message).replace(/\n/g,'<br>')+'</p><small>'+escapeHTML(x.created_at||'')+'</small></article>').join('')}
+else target.innerHTML='<table><thead><tr><th>Email</th><th>Joined</th></tr></thead><tbody>'+data.map(x=>'<tr><td>'+escapeHTML(x.email)+'</td><td>'+escapeHTML(x.created_at||'')+'</td></tr>').join('')+'</tbody></table>'}
+document.getElementById('loadMessages').onclick=()=>load('messages',document.getElementById('messages'));document.getElementById('loadSubscribers').onclick=()=>load('subscribers',document.getElementById('subscribers'));
+client.auth.getSession().then(({data})=>showSession(data.session));
+</script></body></html>
