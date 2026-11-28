@@ -27,3 +27,10 @@ create policy "admin read subscribers" on public.subscribers for select to authe
 -- After you register/sign in once at dashboard.html, get the user UUID from
 -- Supabase Authentication > Users, then run (replace UUID):
 -- insert into public.admins(user_id) values ('YOUR-AUTH-USER-UUID');
+
+
+-- Enable admin-only deletion from the dashboard (run this in Supabase SQL Editor)
+drop policy if exists "admin delete messages" on public.messages;
+create policy "admin delete messages" on public.messages for delete to authenticated using (public.is_site_admin());
+drop policy if exists "admin delete subscribers" on public.subscribers;
+create policy "admin delete subscribers" on public.subscribers for delete to authenticated using (public.is_site_admin());
