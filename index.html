@@ -29,13 +29,25 @@ section{scroll-margin-top:100px}.section{padding:55px 0}.section-title{text-alig
 footer{text-align:center;padding:25px;color:#9bb0c9;border-top:1px solid #20344e}
 .whatsapp{position:fixed;bottom:20px;right:18px;z-index:20;background:#25d366;color:#062416;padding:14px 18px;border-radius:50px;text-decoration:none;font-weight:bold;box-shadow:0 6px 20px #0005}
 @media(min-width:750px){header .container{display:flex;align-items:center;justify-content:space-between}nav{margin:0}nav ul{gap:24px}}
+
+/* Modern portfolio improvements */
+:root{--accent:#ff7a35;--muted:#a9bdd5}
+.hero{padding:90px 0 75px}.hero img{max-height:390px;object-position:center}
+.brand{display:flex;align-items:center;gap:10px}.brand:before{content:'MW';display:inline-grid;place-items:center;width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#ff7a35,#ffb16c);color:#071426;font-size:14px;font-weight:900}
+.card{box-shadow:0 12px 28px #0002}.card p,.about p{color:var(--muted)}
+.section-title:after{content:'';display:block;width:56px;height:4px;background:var(--accent);border-radius:9px;margin:12px auto 0}
+#contact form input:focus,#contact form select:focus,#contact form textarea:focus,#newsletter input:focus{outline:2px solid var(--accent);outline-offset:2px}
+#contact form button:disabled,#newsletter button:disabled{opacity:.65;cursor:wait}
+#portfolio .card{text-align:left;overflow:hidden;padding:0}#portfolio .card .portfolio-content{padding:22px}
+.portfolio-tag{display:inline-block;padding:4px 10px;border-radius:20px;background:#213a57;color:#ffb17d;font-size:12px;margin-bottom:10px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.card{transition:none}}
 </style>
 </head>
 <body>
 <header><div class="container"><div class="brand"><span>MESHACK</span> WEB DESIGN</div><nav><ul><li><a href="#home">HOME</a></li><li><a href="#about">ABOUT ME</a></li><li><a href="#services">SERVICES</a></li><li><a href="#contact">CONTACT</a></li></ul></nav></div></header>
 <main>
 <section class="hero" id="home"><div class="container">
-<img src="file_000000005fc88208b5558e6c9b82da36.png" alt="Meshack Web Design workspace">
+<img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1400&q=85" alt="Modern web design workspace">
 <h2>Build Your <span>Digital Future</span></h2>
 <p>Transform your ideas into digital experiences. I create modern, responsive and affordable websites for individuals and businesses.</p>
 <a class="btn" href="#services">Explore My Services</a><a class="btn" href="https://wa.me/255616097900?text=Hello%20Meshack%2C%20I%20need%20a%20website" target="_blank" rel="noopener">Chat on WhatsApp</a>
