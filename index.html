@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Meshack Web Design - professional and affordable web design services.">
+  <title>MESHACK WEB DESIGN</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Arial,Helvetica,sans-serif;line-height:1.6;background:#f4f4f4;color:#333}
+    .container{width:min(92%,1100px);margin:auto;overflow:hidden}
+    header{background:#35424a;color:#fff;padding:22px 0;border-bottom:4px solid #e8491d}
+    header h1{font-size:24px}
+    header .accent,nav a:hover{color:#e8491d}
+    header .brand{float:left}
+    nav{float:right;margin-top:5px}
+    nav ul{list-style:none}
+    nav li{display:inline;margin-left:18px}
+    nav a{color:white;text-decoration:none;font-weight:bold}
+    #showcase{min-height:390px;background:linear-gradient(135deg,#202a33,#35424a);color:white;text-align:center;padding:90px 15px 65px}
+    #showcase h2{font-size:clamp(30px,5vw,48px);margin-bottom:14px}
+    #showcase p{font-size:19px;max-width:700px;margin:auto;color:#e4e4e4}
+    .button{display:inline-block;background:#e8491d;color:white;padding:12px 22px;margin-top:25px;border:0;border-radius:4px;text-decoration:none;font-weight:bold;cursor:pointer}
+    #newsletter{background:#35424a;color:white;padding:24px 0}
+    #newsletter h3{float:left;margin-top:7px}
+    #newsletter form{float:right}
+    #newsletter input{padding:11px;width:240px;border:0;border-radius:3px}
+    #newsletter button{padding:11px 17px;background:#e8491d;color:white;border:0;border-radius:3px;cursor:pointer}
+    #services{padding:40px 0}
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+    .card{text-align:center;background:white;padding:25px;border-radius:8px;box-shadow:0 3px 12px #00000012}
+    .card .emoji{font-size:42px}
+    .card h3{margin:12px 0;color:#35424a}
+    section.info{padding:40px 0}
+    section.info h2{margin-bottom:15px;color:#35424a}
+    #contact{background:#fff;border-radius:8px;padding:25px;margin:25px 0}
+    footer{text-align:center;background:#35424a;color:white;padding:24px;margin-top:20px}
+    @media(max-width:700px){header .brand,nav,#newsletter h3,#newsletter form{float:none;text-align:center}nav{margin-top:15px}nav li{margin:0 9px}#newsletter form{margin-top:15px}#newsletter input{width:min(100%,300px)}.cards{grid-template-columns:1fr}#showcase{padding-top:65px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="brand"><h1><span class="accent">MESHACK</span> WEB DESIGN</h1></div>
+      <nav aria-label="Main navigation"><ul>
+        <li><a href="#home">HOME</a></li><li><a href="#about">ABOUT ME</a></li><li><a href="#services">SERVICES</a></li><li><a href="#contact">CONTACT</a></li>
+      </ul></nav>
+      <div style="clear:both"></div>
+    </div>
+  </header>
+  <main>
+    <section id="showcase">
+      <div class="container">
+        <h2>Professional Web Design</h2>
+        <p>Transform your ideas into digital experiences. I create modern, responsive and affordable websites.</p>
+        <a class="button" href="#services">Explore My Services</a>
+      </div>
+    </section>
+    <section id="newsletter">
+      <div class="container">
+        <h3>Subscribe to My Newsletter</h3>
+        <form id="subscribeForm"><input type="email" id="email" placeholder="Enter Your Email..." required aria-label="Email address"><button type="submit">Subscribe</button></form>
+        <div style="clear:both"></div>
+      </div>
+    </section>
+    <section id="services" class="container">
+      <div class="cards">
+        <article class="card"><div class="emoji">🌐</div><h3>HTML &amp; Web Design</h3><p>Clean, responsive websites built to help your ideas reach the world.</p></article>
+        <article class="card"><div class="emoji">🎨</div><h3>CSS Styling</h3><p>Beautiful layouts, colors and designs for phones, tablets and computers.</p></article>
+        <article class="card"><div class="emoji">⚙️</div><h3>JavaScript</h3><p>Interactive features that make your website useful and engaging.</p></article>
+      </div>
+    </section>
+    <section id="about" class="info container">
+      <h2>About Me</h2>
+      <p>Hello! Welcome to MESHACK WEB DESIGN. I am learning and building websites with HTML, CSS and JavaScript. My goal is to help people and businesses create their online presence.</p>
+    </section>
+    <section id="contact" class="container">
+      <h2>Contact Me</h2>
+      <p>Interested in a website or have an idea for a project? Get in touch and let's build something together.</p>
+      <p><strong>Email:</strong> Add your email address here</p>
+    </section>
+  </main>
+  <footer><p>MESHACK WEB DESIGN &copy; 2026 | Transform Your Ideas Into Digital Experiences</p></footer>
+  <script>
+    document.getElementById('subscribeForm').addEventListener('submit',function(event){
+      event.preventDefault();
+      alert('Thank you for subscribing!');
+      this.reset();
+    });
+  </script>
+</body>
+</html>
