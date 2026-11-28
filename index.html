@@ -47,11 +47,27 @@ footer{text-align:center;padding:25px;color:#9bb0c9;border-top:1px solid #20344e
 </div></section>
 <section id="about" class="section container"><h2 class="section-title">About Me</h2><div class="about"><p>Hello! Welcome to MESHACK WEB DESIGN. I build and learn websites using HTML, CSS and JavaScript. My goal is to help people and businesses create their online presence through simple, modern and mobile-friendly websites.</p></div></section>
 <section id="newsletter"><div class="container"><h2>Subscribe to My Newsletter</h2><form id="subscribeForm"><input type="email" id="email" placeholder="Enter Your Email..." required aria-label="Email address"><button type="submit">Subscribe</button></form></div></section>
-<section id="contact" class="container section"><h2>Let's Build Something Together</h2><p>Interested in a website or have an idea for a project? Contact me today!</p><p>WhatsApp: +255 616 097 900</p><a class="btn" href="https://wa.me/255616097900?text=Hello%20Meshack%2C%20I%20would%20like%20to%20discuss%20a%20website" target="_blank" rel="noopener">Contact Me on WhatsApp</a></section>
+<section id="contact" class="container section"><h2>Let's Build Something Together</h2><p>Interested in a website or have an idea for a project? Contact me today!</p><p>WhatsApp: +255 616 097 900</p>
+<form id="contactForm" style="max-width:600px;margin:25px auto;text-align:left">
+<label for="customerName">Your name</label><input id="customerName" name="name" required placeholder="Your name" style="display:block;width:100%;padding:13px;margin:8px 0;background:#071426;color:white;border:1px solid #36506e;border-radius:8px">
+<label for="customerEmail">Email</label><input id="customerEmail" name="email" type="email" required placeholder="Your email" style="display:block;width:100%;padding:13px;margin:8px 0;background:#071426;color:white;border:1px solid #36506e;border-radius:8px">
+<label for="customerService">Website service</label><select id="customerService" name="service" style="display:block;width:100%;padding:13px;margin:8px 0;background:#071426;color:white;border:1px solid #36506e;border-radius:8px"><option>Website design</option><option>HTML/CSS</option><option>JavaScript</option><option>Other</option></select>
+<label for="customerMessage">Your message</label><textarea id="customerMessage" name="message" required placeholder="Tell me about your project..." rows="5" style="display:block;width:100%;padding:13px;margin:8px 0;background:#071426;color:white;border:1px solid #36506e;border-radius:8px"></textarea>
+<button type="submit" class="btn" style="border:0;cursor:pointer">Send message</button><p id="formStatus" role="status" style="margin-top:12px"></p></form>
+<a class="btn" href="https://wa.me/255616097900?text=Hello%20Meshack%2C%20I%20would%20like%20to%20discuss%20a%20website" target="_blank" rel="noopener">Contact Me on WhatsApp</a></section>
 </main>
 <footer><p>MESHACK WEB DESIGN © 2026</p><p>Transform Your Ideas Into Digital Experiences</p></footer>
 <a class="whatsapp" href="https://wa.me/255616097900?text=Hello%20Meshack%2C%20I%20need%20a%20website" target="_blank" rel="noopener">WhatsApp</a>
 <script>
 document.getElementById('subscribeForm').addEventListener('submit',function(event){event.preventDefault();alert('Thank you for subscribing! Newsletter signup demo.');this.reset();});
+const SUPABASE_URL='https://oumxwommxwdpykwzqvfy.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx';
+document.getElementById('contactForm').addEventListener('submit',async function(event){
+ event.preventDefault();const status=document.getElementById('formStatus');const btn=this.querySelector('button[type="submit"]');btn.disabled=true;status.textContent='Sending...';
+ const payload={name:this.elements.name.value.trim(),email:this.elements.email.value.trim(),service:this.elements.service.value,message:this.elements.message.value.trim()};
+ try{const response=await fetch(SUPABASE_URL+'/rest/v1/customer_messages',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY,'Prefer':'return=minimal'},body:JSON.stringify(payload)});
+ if(!response.ok)throw new Error(await response.text());status.textContent='Message sent successfully! Thank you.';this.reset();
+ }catch(error){status.textContent='Could not send message. Please try WhatsApp instead.';console.error(error);}finally{btn.disabled=false;}
+});
 </script>
 </body></html>
