@@ -4,7 +4,12 @@
 </style></head><body><main><h1>MESHACK WEB DESIGN</h1><p>Private admin dashboard</p>
 <section id="login"><h2>Admin sign in</h2><small>Use your admin account from Supabase Authentication.</small><input id="email" type="email" placeholder="Admin email" autocomplete="username"><input id="password" type="password" placeholder="Password" autocomplete="current-password"><button id="signin">Sign in</button><button id="forgotPassword" class="secondary" type="button">Forgot password?</button><p id="loginStatus" role="status"></p><div id="resetPanel" hidden><h2>Set a new password</h2><input id="newPassword" type="password" placeholder="New password (at least 6 characters)" autocomplete="new-password"><button id="savePassword">Update password</button></div></section>
 <div id="app"><section><div class="row"><div><h2>Messages <span id="messageCount"></span></h2><button id="loadMessages" class="secondary">Refresh messages</button></div><div><h2>Subscribers <span id="subscriberCount"></span></h2><button id="loadSubscribers" class="secondary">Refresh subscribers</button></div></div><button id="enableNotifications" class="secondary">Enable notifications</button><p id="notificationStatus" role="status"></p><button id="logout" class="danger">Sign out</button></section>
-<section><h2>Customer messages</h2><div id="messages"><small>Sign in and refresh to load.</small></div></section><section><h2>Newsletter subscribers</h2><div id="subscribers"><small>Sign in and refresh to load.</small></div></section></div>
+<section><h2>Customer messages</h2><div id="messages"><small>Sign in and refresh to load.</small></div></section><section><h2>Newsletter subscribers</h2><div id="subscribers"><small>Sign in and refresh to load.</small></div></section>
+<section id="newsletterComposer"><h2>Send Newsletter</h2><p>Write an update for people who subscribed to MESHACK WEB DESIGN.</p>
+<label for="newsletterSubject">Email subject</label><input id="newsletterSubject" maxlength="150" placeholder="Example: New web design services">
+<label for="newsletterMessage">Message</label><textarea id="newsletterMessage" rows="7" maxlength="10000" placeholder="Write your announcement here..." style="display:block;width:100%;padding:13px;margin:8px 0;background:#071426;color:white;border:1px solid #36506e;border-radius:8px"></textarea>
+<button id="sendNewsletter" type="button">Send to all subscribers</button><p id="newsletterStatus" role="status" aria-live="polite"></p>
+<small>Sending is restricted to the authorized admin. Each subscriber receives a separate email address delivery.</small></section></div>
 <p><a href="./">← Back to website</a></p></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const client=window.supabase.createClient('https://oumxwommxwdpykwzqvfy.supabase.co','sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx');
@@ -23,6 +28,22 @@ target.querySelectorAll('button.delete').forEach(btn=>btn.onclick=()=>deleteReco
 document.getElementById(table==='messages'?'messageCount':'subscriberCount').textContent='('+data.length+')'}
 async function deleteRecord(table,id){if(!id){alert('Delete failed: record ID is missing.');return}if(!['messages','subscribers'].includes(table)){alert('Delete failed: invalid table.');return}if(!confirm('Are you sure you want to permanently delete this record?'))return;const buttons=[...document.querySelectorAll('button.delete')];const button=buttons.find(b=>b.dataset.table===table&&b.dataset.id===id);if(button){button.disabled=true;button.textContent='Deleting...'}try{const {data,error}=await client.from(table).delete().eq('id',id).select('id');if(error){if(button){button.disabled=false;button.textContent=table==='messages'?'Delete message':'Delete subscriber'}alert('Supabase refused to delete this record.\n'+error.message+'\n\nCheck that this admin user is listed in public.admins and run the DELETE policies in admin-setup.sql.');return}if(!data||data.length===0){if(button){button.disabled=false;button.textContent=table==='messages'?'Delete message':'Delete subscriber'}alert('No record was deleted. Your admin account may not have DELETE permission. Run the latest admin-setup.sql and confirm your user UUID exists in public.admins.');return}await load(table,document.getElementById(table));alert('Record deleted successfully.')}catch(e){if(button){button.disabled=false;button.textContent=table==='messages'?'Delete message':'Delete subscriber'}alert('Delete error: '+(e.message||String(e)));}}
 async function refreshAll(){await Promise.all([load('messages',document.getElementById('messages')),load('subscribers',document.getElementById('subscribers'))]);}
+document.getElementById('sendNewsletter').onclick=async()=>{
+ const subject=document.getElementById('newsletterSubject').value.trim();
+ const message=document.getElementById('newsletterMessage').value.trim();
+ const button=document.getElementById('sendNewsletter');
+ const result=document.getElementById('newsletterStatus');
+ if(subject.length<3||message.length<5){result.textContent='Enter an email subject and message first.';return}
+ if(!confirm('Send this newsletter to every saved subscriber?'))return;
+ button.disabled=true;button.textContent='Sending...';result.textContent='Sending newsletter...';
+ try{
+  const {data,error}=await client.functions.invoke('send-newsletter',{body:{subject,message}});
+  if(error)throw error;
+  result.textContent='Completed: '+data.sent+' sent, '+data.failed+' failed, out of '+data.total+' subscribers.';
+  if(data.sent>0){document.getElementById('newsletterSubject').value='';document.getElementById('newsletterMessage').value='';}
+ }catch(error){result.textContent='Newsletter was not sent: '+(error.message||String(error))+' Check that the Supabase function is deployed and email secrets are configured.';console.error(error)}
+ finally{button.disabled=false;button.textContent='Send to all subscribers';}
+};
 document.getElementById('loadMessages').onclick=()=>load('messages',document.getElementById('messages'));document.getElementById('loadSubscribers').onclick=()=>load('subscribers',document.getElementById('subscribers'));
 document.getElementById('enableNotifications').onclick=async()=>{if(!('Notification' in window)){document.getElementById('notificationStatus').textContent='This browser does not support notifications.';return}const p=await Notification.requestPermission();document.getElementById('notificationStatus').textContent=p==='granted'?'Notifications enabled. Keep this dashboard open.': 'Notification permission: '+p;};
 async function checkNew(){try{const {data,error}=await client.from('messages').select('id').order('created_at',{ascending:false}).limit(1);if(error||!data?.length)return;const newest=data[0].id;if(baseline===null){baseline=newest;return}if(newest!==baseline){baseline=newest;if('Notification' in window&&Notification.permission==='granted')new Notification('MESHACK WEB DESIGN',{body:'A new customer message has arrived.'});refreshAll();}}catch(e){console.warn(e)}}
