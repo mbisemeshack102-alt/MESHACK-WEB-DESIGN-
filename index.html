@@ -59,15 +59,23 @@ footer{text-align:center;padding:25px;color:#9bb0c9;border-top:1px solid #20344e
 <footer><p>MESHACK WEB DESIGN © 2026</p><p>Transform Your Ideas Into Digital Experiences</p></footer>
 <a class="whatsapp" href="https://wa.me/255616097900?text=Hello%20Meshack%2C%20I%20need%20a%20website" target="_blank" rel="noopener">WhatsApp</a>
 <script>
-document.getElementById('subscribeForm').addEventListener('submit',function(event){event.preventDefault();alert('Thank you for subscribing! Newsletter signup demo.');this.reset();});
 const SUPABASE_URL='https://oumxwommxwdpykwzqvfy.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx';
+async function insertRow(table,payload){
+ const response=await fetch(SUPABASE_URL+'/rest/v1/'+table,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY,'Prefer':'return=minimal'},body:JSON.stringify(payload)});
+ if(!response.ok)throw new Error(await response.text());
+}
+document.getElementById('subscribeForm').addEventListener('submit',async function(event){
+ event.preventDefault();const btn=this.querySelector('button');btn.disabled=true;
+ try{await insertRow('subscribers',{email:document.getElementById('email').value.trim()});alert('Thank you for subscribing!');this.reset();}
+ catch(error){alert('Subscription failed. Please try again.');console.error(error);}
+ finally{btn.disabled=false;}
+});
 document.getElementById('contactForm').addEventListener('submit',async function(event){
  event.preventDefault();const status=document.getElementById('formStatus');const btn=this.querySelector('button[type="submit"]');btn.disabled=true;status.textContent='Sending...';
- const payload={name:this.elements.name.value.trim(),email:this.elements.email.value.trim(),service:this.elements.service.value,message:this.elements.message.value.trim()};
- try{const response=await fetch(SUPABASE_URL+'/rest/v1/customer_messages',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY,'Prefer':'return=minimal'},body:JSON.stringify(payload)});
- if(!response.ok)throw new Error(await response.text());status.textContent='Message sent successfully! Thank you.';this.reset();
- }catch(error){status.textContent='Could not send message. Please try WhatsApp instead.';console.error(error);}finally{btn.disabled=false;}
+ const payload={name:this.elements.name.value.trim(),email:this.elements.email.value.trim(),message:'Service: '+this.elements.service.value+'\n'+this.elements.message.value.trim()};
+ try{await insertRow('messages',payload);status.textContent='Message sent successfully! Thank you.';this.reset();}
+ catch(error){status.textContent='Could not send message. Please try WhatsApp instead.';console.error(error);}finally{btn.disabled=false;}
 });
 </script>
 </body></html>
