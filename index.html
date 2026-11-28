@@ -12,8 +12,9 @@ body{font-family:Arial,Helvetica,sans-serif;background:#071426;color:#edf4ff;lin
 header{position:sticky;top:0;z-index:10;background:#071426ee;backdrop-filter:blur(12px);border-bottom:1px solid #20344e;padding:17px 0}
 .brand{font-size:21px;font-weight:800;letter-spacing:1px}.brand span{color:#ff7a35}
 nav{margin-top:10px}nav ul{display:flex;gap:18px;list-style:none;flex-wrap:wrap}nav a{color:#e8f0ff;text-decoration:none;font-size:13px;font-weight:bold}nav a:hover{color:#ff7a35}
-.hero{position:relative;isolation:isolate;min-height:620px;padding:110px 0 85px;text-align:center;background:linear-gradient(180deg,rgba(3,12,28,.48),rgba(3,12,28,.82)),url('file_000000005fc88208b5558e6c9b82da36.png') center/cover no-repeat}
-.hero img{display:none}
+.hero{position:relative;min-height:0;padding:28px 0 55px;text-align:center;background:#071426}
+.hero-image{display:block;width:min(100%,1000px);max-height:520px;height:auto;object-fit:contain;object-position:center;margin:0 auto 28px;border-radius:14px}
+.hero .container{display:flex;flex-direction:column;align-items:center}
 .hero h2{font-size:clamp(32px,6vw,55px);line-height:1.15;margin:10px 0}.hero h2 span{color:#ff7a35}
 .hero p{max-width:720px;margin:18px auto;color:#c5d4e8;font-size:18px}
 .btn{display:inline-block;background:#ff7a35;color:#071426;padding:13px 23px;border-radius:9px;text-decoration:none;font-weight:bold;margin:10px 6px;transition:.2s}.btn:hover{transform:translateY(-2px);background:#ff965e}
@@ -32,7 +33,7 @@ footer{text-align:center;padding:25px;color:#9bb0c9;border-top:1px solid #20344e
 
 /* Modern portfolio improvements */
 :root{--accent:#ff7a35;--muted:#a9bdd5}
-.hero{padding:110px 0 85px}.hero img{display:none}
+.hero{padding:28px 0 55px}.hero-image{display:block}
 .brand{display:flex;align-items:center;gap:10px}.brand:before{content:'MW';display:inline-grid;place-items:center;width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#ff7a35,#ffb16c);color:#071426;font-size:14px;font-weight:900}
 .card{box-shadow:0 12px 28px #0002}.card p,.about p{color:var(--muted)}
 .section-title:after{content:'';display:block;width:56px;height:4px;background:var(--accent);border-radius:9px;margin:12px auto 0}
@@ -47,7 +48,7 @@ footer{text-align:center;padding:25px;color:#9bb0c9;border-top:1px solid #20344e
 <header><div class="container"><div class="brand"><span>MESHACK</span> WEB DESIGN</div><nav><ul><li><a href="#home">HOME</a></li><li><a href="#about">ABOUT ME</a></li><li><a href="#services">SERVICES</a></li><li><a href="#portfolio">PORTFOLIO</a></li><li><a href="#contact">CONTACT</a></li></ul></nav></div></header>
 <main>
 <section class="hero" id="home"><div class="container">
-
+<img class="hero-image" src="file_000000005fc88208b5558e6c9b82da36.png" alt="MESHACK WEB DESIGN banner image">
 <h2>Build Your <span>Digital Future</span></h2>
 <p>Transform your ideas into digital experiences. I create modern, responsive and affordable websites for individuals and businesses.</p>
 <a class="btn" href="#services">Explore My Services</a><a class="btn" href="https://wa.me/255616097900?text=Hello%20Meshack%2C%20I%20need%20a%20website" target="_blank" rel="noopener">Chat on WhatsApp</a>
