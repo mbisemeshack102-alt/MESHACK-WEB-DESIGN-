@@ -68,12 +68,12 @@ footer{text-align:center;padding:25px;color:#9bb0c9;border-top:1px solid #20344e
 <section id="pricing" class="section container">
 <h2 class="section-title">Website Packages & Pricing</h2>
 <div class="cards">
-<article class="card"><div class="emoji">🚀</div><h3>Landing Page</h3><p style="font-size:24px;color:#ff965e;font-weight:bold">From TSh 50,000</p><p>A simple, mobile-friendly page for a product, service or promotion.</p></article>
-<article class="card"><div class="emoji">🏢</div><h3>Business Website</h3><p style="font-size:24px;color:#ff965e;font-weight:bold">From TSh 100,000</p><p>A professional website to present your business, services and contact details.</p></article>
-<article class="card"><div class="emoji">👤</div><h3>Portfolio Website</h3><p style="font-size:24px;color:#ff965e;font-weight:bold">From TSh 70,000</p><p>A personal portfolio to showcase your skills, work and experience.</p></article>
-<article class="card"><div class="emoji">🗄️</div><h3>Website with Database</h3><p style="font-size:24px;color:#ff965e;font-weight:bold">From TSh 150,000</p><p>A website that stores and manages information using a database.</p></article>
-<article class="card"><div class="emoji">📊</div><h3>Admin Dashboard</h3><p style="font-size:24px;color:#ff965e;font-weight:bold">From TSh 200,000</p><p>A website with an administration area for managing content or records.</p></article>
-<article class="card"><div class="emoji">🛠️</div><h3>Custom Project</h3><p style="font-size:24px;color:#ff965e;font-weight:bold">Price by agreement</p><p>Special features and larger systems are quoted after discussing the requirements.</p></article>
+<article class="card"><div class="emoji">🚀</div><h3>Landing Page</h3><p style="font-size:24px;color:#ff965e;font-weight:bold"><span data-price-key="landing">From TSh 50,000</span></p><p>A simple, mobile-friendly page for a product, service or promotion.</p></article>
+<article class="card"><div class="emoji">🏢</div><h3>Business Website</h3><p style="font-size:24px;color:#ff965e;font-weight:bold"><span data-price-key="business">From TSh 100,000</span></p><p>A professional website to present your business, services and contact details.</p></article>
+<article class="card"><div class="emoji">👤</div><h3>Portfolio Website</h3><p style="font-size:24px;color:#ff965e;font-weight:bold"><span data-price-key="portfolio">From TSh 70,000</span></p><p>A personal portfolio to showcase your skills, work and experience.</p></article>
+<article class="card"><div class="emoji">🗄️</div><h3>Website with Database</h3><p style="font-size:24px;color:#ff965e;font-weight:bold"><span data-price-key="database">From TSh 150,000</span></p><p>A website that stores and manages information using a database.</p></article>
+<article class="card"><div class="emoji">📊</div><h3>Admin Dashboard</h3><p style="font-size:24px;color:#ff965e;font-weight:bold"><span data-price-key="dashboard">From TSh 200,000</span></p><p>A website with an administration area for managing content or records.</p></article>
+<article class="card"><div class="emoji">🛠️</div><h3>Custom Project</h3><p style="font-size:24px;color:#ff965e;font-weight:bold"><span data-price-key="custom">Price by agreement</span></p><p>Special features and larger systems are quoted after discussing the requirements.</p></article>
 </div>
 <div class="about" style="text-align:center;margin-top:22px">
 <h3 style="color:#ff965e;margin-bottom:10px">Payment Terms</h3>
@@ -128,5 +128,9 @@ document.getElementById('contactForm').addEventListener('submit',async function(
  catch(error){status.textContent='Could not send message. Please try WhatsApp instead.';console.error(error);}
  finally{btn.disabled=false;}
 });
+</script>
+
+<script>
+(async()=>{try{const r=await fetch('https://oumxwommxwdpykwzqvfy.supabase.co/rest/v1/pricing_packages?select=package_key,price_text',{headers:{apikey:'sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx'}});if(r.ok){const rows=await r.json();rows.forEach(x=>{const el=document.querySelector('[data-price-key="'+x.package_key+'"]');if(el)el.textContent=x.price_text;});}}catch(e){console.warn('Pricing refresh failed',e)}})();
 </script>
 </body></html>
