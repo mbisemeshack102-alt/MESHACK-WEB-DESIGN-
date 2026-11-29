@@ -97,6 +97,10 @@ footer{text-align:center;padding:25px;color:#9bb0c9;border-top:1px solid #20344e
 <script>
 const SUPABASE_URL='https://oumxwommxwdpykwzqvfy.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx';
+
+// Public website reads the admin-managed prices from Supabase.
+(async()=>{try{const res=await fetch(SUPABASE_URL+'/rest/v1/pricing_packages?select=package_key,price_text',{headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+SUPABASE_PUBLISHABLE_KEY}});if(!res.ok)return;const rows=await res.json();rows.forEach(row=>{const el=document.querySelector('[data-price-key="'+row.package_key+'"]');if(el)el.textContent=row.price_text;});}catch(e){console.warn('Prices could not be loaded',e)}})();
+
 async function insertRow(table,payload){
  const response=await fetch(SUPABASE_URL+'/rest/v1/'+table,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY,'Prefer':'return=minimal'},body:JSON.stringify(payload)});
  if(!response.ok)throw new Error(await response.text());
