@@ -14,7 +14,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const client=window.supabase.createClient('https://oumxwommxwdpykwzqvfy.supabase.co','sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx');
 const login=document.getElementById('login'),app=document.getElementById('app'),status=document.getElementById('loginStatus');let polling=null,baseline=null;
-let messageCache=[];\nfunction escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let messageCache=[];
+function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function showSession(session){if(session){login.style.display='none';app.style.display='block';refreshAll();startNotifications();}else{login.style.display='block';app.style.display='none';if(polling)clearInterval(polling);}}
 document.getElementById('signin').onclick=async()=>{status.textContent='Signing in...';let {data,error}=await client.auth.signInWithPassword({email:document.getElementById('email').value,password:document.getElementById('password').value});status.textContent=error?error.message:'Signed in.';if(data.session)showSession(data.session)};
 document.getElementById('forgotPassword').onclick=async()=>{const email=document.getElementById('email').value.trim();if(!email){status.textContent='Enter your admin email first.';return}status.textContent='Sending password reset email...';const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});status.textContent=error?'Could not send reset email: '+error.message:'Password reset link sent. Check your email inbox and spam folder.';};
