@@ -97,7 +97,7 @@ document.getElementById('contactForm').addEventListener('submit',async function(
   await insertRow('messages',payload);
   const emailResponse=await fetch(SUPABASE_URL+'/functions/v1/send-contact-message',{
    method:'POST',
-   headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY},
+   headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY},
    body:JSON.stringify({name:payload.name,email:payload.email,message:payload.message})
   });
   if(!emailResponse.ok){
