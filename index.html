@@ -190,7 +190,7 @@ document.getElementById('contactForm').addEventListener('submit',async function(
  let saved='en';try{saved=localStorage.getItem('meshack-web-language')||'en'}catch(e){}
  select.value=dict[saved]?saved:'en';apply(select.value);
  // Translate text that arrives later from database or chat responses, using the selected language.
- const observer=new MutationObserver(()=>apply(select.value));observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+ const observer=new MutationObserver(records=>{const map=dict[select.value]||dict.en;records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1||node.nodeType===3){if(node.nodeType===3){if(!originals.has(node))originals.set(node,node.nodeValue);const src=originals.get(node),trim=src.trim();node.nodeValue=trim&&map[trim]?src.replace(trim,map[trim]):src;}else{const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);let t;while((t=walker.nextNode())){if(!originals.has(t))originals.set(t,t.nodeValue);const src=originals.get(t),trim=src.trim();t.nodeValue=trim&&map[trim]?src.replace(trim,map[trim]):src;}if(node.matches('input,textarea,button,select'))['placeholder','aria-label','title'].forEach(k=>{const v=node.getAttribute(k);if(v)node.setAttribute(k,map[v]||v);});}}));});observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>>
 </body></html>
