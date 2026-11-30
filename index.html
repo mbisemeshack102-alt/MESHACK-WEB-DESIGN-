@@ -42,23 +42,113 @@ footer{text-align:center;padding:25px;color:#9bb0c9;border-top:1px solid #20344e
 #portfolio .card{text-align:left;overflow:hidden;padding:0}#portfolio .card .portfolio-content{padding:22px}
 .portfolio-tag{display:inline-block;padding:4px 10px;border-radius:20px;background:#213a57;color:#ffb17d;font-size:12px;margin-bottom:10px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.card{transition:none}}
-
-#language-switch{background:#10233b;color:#edf4ff;border:1px solid #36506e;border-radius:10px;padding:9px 10px;font-size:14px;max-width:180px;flex-shrink:0}#language-switch:focus{outline:2px solid #ff7a35}@media(max-width:749px){header .container{display:flex;flex-direction:column;align-items:stretch;gap:12px}nav ul{gap:12px}#language-switch{align-self:flex-start}}
 </style>
 </head>
 <body>
-<header><div class="container"><div class="brand"><span>MESHACK</span> WEB DESIGN</div><nav><ul><li><a href="#home">HOME</a></li><li><a href="#about">ABOUT ME</a></li><li><a href="#services">SERVICES</a></li><li><a href="#portfolio">PORTFOLIO</a></li><li><a href="#contact">CONTACT</a></li></ul></nav><!-- AI Website Advisor chat -->
+<header><div class="container"><div class="brand"><span>MESHACK</span> WEB DESIGN</div><nav><ul><li><a href="#home">HOME</a></li><li><a href="#about">ABOUT ME</a></li><li><a href="#services">SERVICES</a></li><li><a href="#portfolio">PORTFOLIO</a></li><li><a href="#contact">CONTACT</a></li></ul></nav><div class="language-control" style="display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap"><label for="language-switch" style="font-size:13px;color:#c5d4e8;font-weight:bold">Language:</label><select id="language-switch" aria-label="Choose language" style="background:#10233b;color:#edf4ff;border:1px solid #36506e;border-radius:8px;padding:8px 12px"><option value="en">English</option><option value="sw">Kiswahili</option><option value="zh">中文</option><option value="fr">Français</option><option value="ar">العربية</option><option value="ha">Hausa</option></select></div></div></header>
+<main>
+<section class="hero" id="home"><div class="container">
+<img class="hero-image" src="https://oumxwommxwdpykwzqvfy.supabase.co/storage/v1/object/public/site-assets/hero.jpg" alt="MESHACK WEB DESIGN computer workspace banner">
+<h2>Build Your <span>Digital Future</span></h2>
+<p>Transform your ideas into digital experiences. I create modern, responsive and affordable websites for individuals and businesses.</p>
+<a class="btn" href="#services">Explore My Services</a><a class="btn" href="https://wa.me/255616097900?text=Hello%20Meshack%2C%20I%20need%20a%20website" target="_blank" rel="noopener">Chat on WhatsApp</a>
+</div></section>
+<section id="services" class="section container"><h2 class="section-title">My Services</h2><div class="cards">
+<article class="card"><div class="emoji">🌐</div><h3>HTML & Web Design</h3><p>Clean, responsive websites built to help your ideas reach the world.</p></article>
+<article class="card"><div class="emoji">🎨</div><h3>CSS Styling</h3><p>Beautiful layouts, colors and designs for phones, tablets and computers.</p></article>
+<article class="card"><div class="emoji">⚙️</div><h3>JavaScript</h3><p>Interactive features that make your website useful and engaging.</p></article>
+</div></section>
+
+<section id="portfolio" class="section container"><h2 class="section-title">Featured Work</h2><div class="cards">
+<article class="card"><img src="https://images.unsplash.com/photo-1523726491678-bf852e717f5a?auto=format&fit=crop&w=900&q=80" alt="Business website design preview" style="width:100%;height:190px;object-fit:cover"><div class="portfolio-content"><span class="portfolio-tag">Business website</span><h3>Business Online Presence</h3><p>A clean layout designed to introduce a business, its services and contact details.</p></div></article>
+<article class="card"><img src="https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=900&q=80" alt="Creative website design preview" style="width:100%;height:190px;object-fit:cover"><div class="portfolio-content"><span class="portfolio-tag">Landing page</span><h3>Product & Promotion</h3><p>A focused landing page with clear calls to action and mobile-friendly design.</p></div></article>
+<article class="card"><img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80" alt="Website analytics dashboard preview" style="width:100%;height:190px;object-fit:cover"><div class="portfolio-content"><span class="portfolio-tag">Web solutions</span><h3>Simple Digital Tools</h3><p>Interactive website features built with JavaScript to make websites more useful.</p></div></article>
+</div></section>
+<section id="about" class="section container"><h2 class="section-title">About Me</h2><div class="about"><p>Hello! Welcome to MESHACK WEB DESIGN. I have been working with web design since 2020, creating and improving websites using HTML, CSS and JavaScript. My goal is to help people and businesses create their online presence through simple, modern and mobile-friendly websites.</p><p style="margin-top:14px"><strong style="color:#ff965e">Experience:</strong> Since 2020</p></div></section>
+<section id="pricing" class="section container">
+<h2 class="section-title">Website Packages & Pricing</h2>
+<div class="cards">
+<article class="card"><div class="emoji">🚀</div><h3 data-name-key="landing">Landing Page</h3><p style="font-size:24px;color:#ff965e;font-weight:bold"><span data-price-key="landing">From TSh 50,000</span></p><p><p class="package-description" data-description-key="landing">A simple, mobile-friendly page for a product, service or promotion.</p></p></article>
+<article class="card"><div class="emoji">🏢</div><h3 data-name-key="business">Business Website</h3><p style="font-size:24px;color:#ff965e;font-weight:bold"><span data-price-key="business">From TSh 100,000</span></p><p><p class="package-description" data-description-key="business">A professional website to present your business, services and contact details.</p></p></article>
+<article class="card"><div class="emoji">👤</div><h3 data-name-key="portfolio">Portfolio Website</h3><p style="font-size:24px;color:#ff965e;font-weight:bold"><span data-price-key="portfolio">From TSh 70,000</span></p><p><p class="package-description" data-description-key="portfolio">A personal portfolio to showcase your skills, work and experience.</p></p></article>
+<article class="card"><div class="emoji">🗄️</div><h3 data-name-key="database">Website with Database</h3><p style="font-size:24px;color:#ff965e;font-weight:bold"><span data-price-key="database">From TSh 150,000</span></p><p><p class="package-description" data-description-key="database">A website that stores and manages information using a database.</p></p></article>
+<article class="card"><div class="emoji">📊</div><h3 data-name-key="dashboard">Admin Dashboard</h3><p style="font-size:24px;color:#ff965e;font-weight:bold"><span data-price-key="dashboard">From TSh 200,000</span></p><p><p class="package-description" data-description-key="dashboard">A website with an administration area for managing content or records.</p></p></article>
+<article class="card"><div class="emoji">🛠️</div><h3 data-name-key="custom">Custom Project</h3><p style="font-size:24px;color:#ff965e;font-weight:bold"><span data-price-key="custom">Price by agreement</span></p><p><p class="package-description" data-description-key="custom">Special features and larger systems are quoted after discussing the requirements.</p></p></article>
+</div>
+<div class="about" style="text-align:center;margin-top:22px">
+<h3 style="color:#ff965e;margin-bottom:10px">Payment Terms</h3>
+<p>For most projects: <strong style="color:#fff">50% deposit</strong> before work starts, <strong style="color:#fff">30%</strong> after you review the progress, and the final <strong style="color:#fff">20%</strong> after completion and your approval.</p>
+<p style="margin-top:10px">Final price depends on the features, complexity and time required. Small projects may have a different payment arrangement by agreement. A clear quotation will be shared before work begins.</p>
+<a class="btn" href="https://wa.me/255616097900?text=Hello%20Meshack%2C%20I%20would%20like%20a%20quotation%20for%20a%20website%20project" target="_blank" rel="noopener">Request a quotation on WhatsApp</a>
+</div>
+</section>
+<section id="newsletter"><div class="container"><h2>Subscribe to My Newsletter</h2><form id="subscribeForm"><input type="email" id="email" placeholder="Enter Your Email..." required aria-label="Email address"><button type="submit">Subscribe</button></form></div></section>
+<section id="contact" class="container section"><h2>Let's Build Something Together</h2><p>Interested in a website or have an idea for a project? Contact me today!</p><p>WhatsApp: +255 616 097 900</p>
+<form id="contactForm" style="max-width:600px;margin:25px auto;text-align:left">
+<label for="customerName">Your name</label><input id="customerName" name="name" required placeholder="Your name" style="display:block;width:100%;padding:13px;margin:8px 0;background:#071426;color:white;border:1px solid #36506e;border-radius:8px">
+<label for="customerEmail">Email</label><input id="customerEmail" name="email" type="email" required placeholder="Your email" style="display:block;width:100%;padding:13px;margin:8px 0;background:#071426;color:white;border:1px solid #36506e;border-radius:8px">
+<label for="customerService">Website service</label><select id="customerService" name="service" style="display:block;width:100%;padding:13px;margin:8px 0;background:#071426;color:white;border:1px solid #36506e;border-radius:8px"><option>Website design</option><option>HTML/CSS</option><option>JavaScript</option><option>Other</option></select>
+<label for="customerMessage">Your message</label><textarea id="customerMessage" name="message" required placeholder="Tell me about your project..." rows="5" style="display:block;width:100%;padding:13px;margin:8px 0;background:#071426;color:white;border:1px solid #36506e;border-radius:8px"></textarea>
+<button type="submit" class="btn" style="border:0;cursor:pointer">Send message</button><p id="formStatus" role="status" style="margin-top:12px"></p></form>
+<a class="btn" href="https://wa.me/255616097900?text=Hello%20Meshack%2C%20I%20would%20like%20to%20discuss%20a%20website" target="_blank" rel="noopener">Contact Me on WhatsApp</a></section>
+</main>
+<footer><p>MESHACK WEB DESIGN © 2026</p><p>Transform Your Ideas Into Digital Experiences</p><p><a href="dashboard.html" style="color:#9bb0c9;text-decoration:none;font-size:12px">Admin</a></p></footer>
+<a class="whatsapp" href="https://wa.me/255616097900?text=Hello%20Meshack%2C%20I%20need%20a%20website" target="_blank" rel="noopener">WhatsApp</a>
+<script>
+const SUPABASE_URL='https://oumxwommxwdpykwzqvfy.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx';
+
+// Public website reads the admin-managed prices from Supabase.
+(async()=>{try{const res=await fetch(SUPABASE_URL+'/rest/v1/pricing_packages?select=package_key,price_text',{headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+SUPABASE_PUBLISHABLE_KEY}});if(!res.ok)return;const rows=await res.json();rows.forEach(row=>{const el=document.querySelector('[data-price-key="'+row.package_key+'"]');if(el)el.textContent=row.price_text;});}catch(e){console.warn('Prices could not be loaded',e)}})();
+
+
+(async()=>{try{const response=await fetch(SUPABASE_URL+'/rest/v1/pricing_packages?select=package_key,price_text,package_name,description',{headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+SUPABASE_PUBLISHABLE_KEY}});if(!response.ok)return;const rows=await response.json();rows.forEach(row=>{const p=document.querySelector('[data-price-key="'+row.package_key+'"]');if(p)p.textContent=row.price_text;const name=document.querySelector('[data-name-key="'+row.package_key+'"]');if(name&&row.package_name)name.textContent=row.package_name;const desc=document.querySelector('[data-description-key="'+row.package_key+'"]');if(desc&&row.description)desc.textContent=row.description;});}catch(e){console.warn(e)}})();
+\nasync function insertRow(table,payload){
+ const response=await fetch(SUPABASE_URL+'/rest/v1/'+table,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY,'Prefer':'return=minimal'},body:JSON.stringify(payload)});
+ if(!response.ok)throw new Error(await response.text());
+}
+document.getElementById('subscribeForm').addEventListener('submit',async function(event){
+ event.preventDefault();const btn=this.querySelector('button');btn.disabled=true;
+ try{await insertRow('subscribers',{email:document.getElementById('email').value.trim()});alert('Thank you for subscribing!');this.reset();}
+ catch(error){alert('Subscription failed. Please try again.');console.error(error);}
+ finally{btn.disabled=false;}
+});
+document.getElementById('contactForm').addEventListener('submit',async function(event){
+ event.preventDefault();const status=document.getElementById('formStatus');const btn=this.querySelector('button[type="submit"]');btn.disabled=true;status.textContent='Sending...';
+ const payload={name:this.elements.name.value.trim(),email:this.elements.email.value.trim(),message:'Service: '+this.elements.service.value+'\n'+this.elements.message.value.trim()};
+ try{
+  await insertRow('messages',payload);
+  const emailResponse=await fetch(SUPABASE_URL+'/functions/v1/send-contact-message',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY},
+   body:JSON.stringify({name:payload.name,email:payload.email,message:payload.message})
+  });
+  if(!emailResponse.ok){
+   const detail=await emailResponse.json().catch(()=>({}));
+   status.textContent='Your message was saved. Email notification is not active yet: '+(detail.error||'please try again later.');
+  }else{
+   status.textContent='Message sent successfully! I will contact you soon.';
+  }
+  this.reset();
+ }
+ catch(error){status.textContent='Could not send message. Please try WhatsApp instead.';console.error(error);}
+ finally{btn.disabled=false;}
+});
+</script>
+
+<script>
+(async()=>{try{const r=await fetch('https://oumxwommxwdpykwzqvfy.supabase.co/rest/v1/pricing_packages?select=package_key,price_text',{headers:{apikey:'sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx'}});if(r.ok){const rows=await r.json();rows.forEach(x=>{const el=document.querySelector('[data-price-key="'+x.package_key+'"]');if(el)el.textContent=x.price_text;});}}catch(e){console.warn('Pricing refresh failed',e)}})();
+</script>
+
+<!-- AI Website Advisor chat -->
 <style>
 #ai-launch{position:fixed;left:18px;bottom:20px;z-index:30;background:#ff7a35;color:#071426;border:0;border-radius:50px;padding:14px 18px;font-weight:bold;cursor:pointer;box-shadow:0 6px 20px #0005}#ai-panel{display:none;position:fixed;left:14px;bottom:78px;width:min(360px,calc(100vw - 28px));height:min(500px,70vh);z-index:31;background:#10233b;border:1px solid #36506e;border-radius:16px;overflow:hidden;box-shadow:0 15px 45px #0008;flex-direction:column}#ai-panel.open{display:flex}#ai-head{padding:14px;background:#ff7a35;color:#071426;font-weight:bold;display:flex;justify-content:space-between}#ai-messages{padding:12px;overflow:auto;flex:1}#ai-messages .msg{padding:10px 12px;margin:8px 0;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}#ai-messages .bot{background:#203b5a}#ai-messages .user{background:#ff7a35;color:#071426;margin-left:30px}#ai-form{display:flex;padding:10px;gap:8px;border-top:1px solid #36506e}#ai-input{flex:1;min-width:0;padding:10px;border-radius:8px;background:#071426;color:white;border:1px solid #36506e}#ai-form button{border:0;border-radius:8px;padding:10px;background:#ff7a35;color:#071426;font-weight:bold}
 </style>
 <button id="ai-launch" aria-label="Chat with AI">✨ AI Assistant</button>
 <div id="ai-panel" role="dialog" aria-label="AI Website Advisor"><div id="ai-head"><span>✨ MESHACK AI Advisor</span><button id="ai-close" style="border:0;background:transparent;font-size:20px;color:#071426">×</button></div><div id="ai-messages"><div class="msg bot">Hello! I can help you choose a website package or discuss your project. Ask me in English or Swahili.\nHabari! Naweza kukushauri kuhusu huduma na bei za website.</div></div><form id="ai-form"><input id="ai-input" placeholder="Ask about website services..." required><button type="submit">Send</button></form></div>
 <script>
-const SUPABASE_URL='https://oumxwommxwdpykwzqvfy.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY='sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx';
-(()=>{const panel=document.getElementById('ai-panel'),msgs=document.getElementById('ai-messages'),form=document.getElementById('ai-form'),input=document.getElementById('ai-input');document.getElementById('ai-launch').onclick=()=>panel.classList.add('open');document.getElementById('ai-close').onclick=()=>panel.classList.remove('open');function add(t,c){const d=document.createElement('div');d.className='msg '+c;d.textContent=t;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}form.addEventListener('submit',async e=>{e.preventDefault();const q=input.value.trim();if(!q)return;add(q,'user');input.value='';const wait=add('Thinking...','bot');const packageInfo=[...document.querySelectorAll('#pricing .card')].map(x=>x.innerText).join('\n');try{const r=await fetch(SUPABASE_URL+'/functions/v1/ai-website-advisor',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({message:q,packages:packageInfo})});let data={};try{data=await r.json()}catch{}if(!r.ok){wait.textContent=data.error||'AI request failed ('+r.status+'). Please try again later.';return;}wait.textContent=data.reply||data.error||'Sorry, I could not respond. Please contact me on WhatsApp.';}catch(err){wait.textContent='Could not connect to the AI service. Please check your internet connection or contact me on WhatsApp: +255 616 097 900.';console.error(err);}});})();
+(()=>{const panel=document.getElementById('ai-panel'),msgs=document.getElementById('ai-messages'),form=document.getElementById('ai-form'),input=document.getElementById('ai-input');document.getElementById('ai-launch').onclick=()=>panel.classList.add('open');document.getElementById('ai-close').onclick=()=>panel.classList.remove('open');function add(t,c){const d=document.createElement('div');d.className='msg '+c;d.textContent=t;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}form.addEventListener('submit',async e=>{e.preventDefault();const q=input.value.trim();if(!q)return;add(q,'user');input.value='';const wait=add('Thinking...','bot');const packageInfo=[...document.querySelectorAll('#pricing .card')].map(x=>x.innerText).join('\n');try{const r=await fetch(SUPABASE_URL+'/functions/v1/ai-website-advisor',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({message:q,packages:packageInfo})});const data=await r.json();wait.textContent=data.reply||data.error||'Sorry, I could not respond. Please contact me on WhatsApp.';}catch(err){wait.textContent='AI service is not set up yet. Please contact me on WhatsApp: +255 616 097 900.';console.error(err);}});})();
 </script>
-
 <script>
 // Website-wide translation layer for static content, form UI, attributes and dynamically inserted text.
 (()=>{
