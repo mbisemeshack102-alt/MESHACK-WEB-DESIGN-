@@ -164,9 +164,29 @@ document.getElementById('contactForm').addEventListener('submit',async function(
  ha:{'HOME':'GIDA','ABOUT ME':'GAME DA NI','SERVICES':'AYUKA','PORTFOLIO':'AIKIN DA NA YI','CONTACT':'TUNTUBE','Build Your Digital Future':'Gina Makomar Dijital','My Services':'Ayyukana','HTML & Web Design':'HTML da Web Design','CSS Styling':'Tsarin CSS','JavaScript':'JavaScript','Featured Work':'Ayyukan da aka nuna','About Me':'Game da Ni','Website Packages & Pricing':'Kunshin Yanar Gizo da Farashi','Landing Page':'Shafin Landing','Business Website':'Yanar Gizon Kasuwanci','Portfolio Website':'Yanar Gizon Portfolio','Website with Database':'Yanar Gizo mai Database','Admin Dashboard':'Dashboard na Admin','Custom Project':'Aiki na Musamman','Payment Terms':'Sharuɗɗan Biyan Kuɗi','Subscribe':'Yi Rajista','Subscribe to My Newsletter':'Rajista don Newsletter','Let’s Build Something Together':'Mu Gina Wani Abu Tare','Your name':'Sunanka','Email':'Imel','Your message':'Saƙonka','Send message':'Aika Saƙo','AI Assistant':'Mataimakin AI','MESHACK AI Advisor':'Mai Ba da Shawara na MESHACK AI','Send':'Aika'}
  };
  const switcher=document.getElementById('language-switch'); if(!switcher)return;
- const walk=(node,dict)=>{if(node.nodeType===3){if(!node.dataset.originalText)node.dataset.originalText=node.nodeValue;const original=node.dataset.originalText.trim();node.nodeValue=node.dataset.originalText;if(original&&dict[original])node.nodeValue=node.nodeValue.replace(original,dict[original]);}else if(node.nodeType===1&&!['SCRIPT','STYLE'].includes(node.tagName)){if(node.dataset.originalPlaceholder===undefined&&node.hasAttribute('placeholder'))node.dataset.originalPlaceholder=node.getAttribute('placeholder');if(node.dataset.originalAria===undefined&&node.hasAttribute('aria-label'))node.dataset.originalAria=node.getAttribute('aria-label');if(node.dataset.originalTitle===undefined&&node.hasAttribute('title'))node.dataset.originalTitle=node.getAttribute('title');for(const child of node.childNodes)walk(child,dict);if(node.dataset.originalPlaceholder!==undefined)node.setAttribute('placeholder',dict[node.dataset.originalPlaceholder]||node.dataset.originalPlaceholder);if(node.dataset.originalAria!==undefined)node.setAttribute('aria-label',dict[node.dataset.originalAria]||node.dataset.originalAria);if(node.dataset.originalTitle!==undefined)node.setAttribute('title',dict[node.dataset.originalTitle]||node.dataset.originalTitle);}};
- function apply(lang){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';const dict=translations[lang]||{};walk(document.body,dict);}
- switcher.addEventListener('change',()=>{const lang=switcher.value;try{localStorage.setItem('meshack-web-language',lang);}catch(e){}apply(lang);});let saved='en';try{saved=localStorage.getItem('meshack-web-language')||'en';}catch(e){}switcher.value=translations[saved]?saved:'en';apply(switcher.value);
+ const originalText=new WeakMap();
+ const originalAttrs=new WeakMap();
+ function walk(node,dict){
+  if(node.nodeType===3){
+   if(!originalText.has(node))originalText.set(node,node.nodeValue);
+   const original=originalText.get(node);
+   const trimmed=original.trim();
+   if(trimmed&&dict[trimmed])node.nodeValue=original.replace(trimmed,dict[trimmed]);
+   else node.nodeValue=original;
+   return;
+  }
+  if(node.nodeType!==1||['SCRIPT','STYLE'].includes(node.tagName))return;
+  if(!originalAttrs.has(node))originalAttrs.set(node,{placeholder:node.getAttribute('placeholder'),aria:node.getAttribute('aria-label'),title:node.getAttribute('title')});
+  const attrs=originalAttrs.get(node);
+  for(const child of node.childNodes)walk(child,dict);
+  if(attrs.placeholder!==null)node.setAttribute('placeholder',dict[attrs.placeholder]||attrs.placeholder);
+  if(attrs.aria!==null)node.setAttribute('aria-label',dict[attrs.aria]||attrs.aria);
+  if(attrs.title!==null)node.setAttribute('title',dict[attrs.title]||attrs.title);
+ }
+ function apply(lang){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';walk(document.body,translations[lang]||{});}
+ switcher.addEventListener('change',()=>{const lang=switcher.value;try{localStorage.setItem('meshack-web-language',lang);}catch(e){}apply(lang);});
+ let saved='en';try{saved=localStorage.getItem('meshack-web-language')||'en';}catch(e){}
+ switcher.value=translations[saved]?saved:'en';apply(switcher.value);
 })();
 </script>
 </body></html>
