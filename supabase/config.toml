@@ -1,2 +1,5 @@
 [functions.send-contact-message]
 verify_jwt = false
+
+[functions.ai-website-advisor]
+verify_jwt = false
