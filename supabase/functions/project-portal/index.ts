@@ -65,8 +65,12 @@ Deno.serve(async (req) => {
         const { error: insertError } = await adminDb.from("project_messages").insert({ project_id: project.id, sender_role: "customer", message });
         if (insertError) throw insertError;
       }
+      const { error: readError } = await adminDb.from("project_messages")
+        .update({ read_at: new Date().toISOString() })
+        .eq("project_id", project.id).eq("sender_role", "admin").is("read_at", null);
+      if (readError) throw readError;
       const { data: messages, error: messageError } = await adminDb.from("project_messages")
-        .select("id,sender_role,message,attachment_url,created_at").eq("project_id", project.id).order("created_at");
+        .select("id,sender_role,message,attachment_url,created_at,read_at").eq("project_id", project.id).order("created_at");
       if (messageError) throw messageError;
       const { access_token_hash: _secret, id: _id, ...safeProject } = project;
       return json({ project: safeProject, messages });
@@ -82,12 +86,16 @@ Deno.serve(async (req) => {
     if (adminError || !isAdmin) return json({ error: "Huruhusiwi kutumia sehemu hii." }, 403);
 
     if (action === "admin_list") {
+      const { error: readError } = await adminDb.from("project_messages")
+        .update({ read_at: new Date().toISOString() })
+        .eq("sender_role", "customer").is("read_at", null);
+      if (readError) throw readError;
       const { data: projects, error: listError } = await adminDb.from("client_projects").select("id,project_code,customer_name,customer_email,service,description,budget,deadline,status,created_at,updated_at").order("created_at", { ascending: false });
       if (listError) throw listError;
       const ids = (projects || []).map((p) => p.id);
       let messages: unknown[] = [];
       if (ids.length) {
-        const { data, error: msgError } = await adminDb.from("project_messages").select("id,project_id,sender_role,message,attachment_url,created_at").in("project_id", ids).order("created_at");
+        const { data, error: msgError } = await adminDb.from("project_messages").select("id,project_id,sender_role,message,attachment_url,created_at,read_at").in("project_id", ids).order("created_at");
         if (msgError) throw msgError;
         messages = data || [];
       }
