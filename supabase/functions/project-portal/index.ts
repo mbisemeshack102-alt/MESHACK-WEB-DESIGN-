@@ -1,4 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";\nimport webpush from "npm:web-push@3.6.7";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -26,7 +27,8 @@ Deno.serve(async (req) => {
     if (!serviceKey) return json({ error: "Project portal server is not configured." }, 503);
     const adminDb = createClient(url, serviceKey, { auth: { persistSession: false } });
     const body = await req.json();
-    const action = String(body.action || "");\n
+    const action = String(body.action || "");
+
 async function sendPush(db:any, role:string, projectId:string|null, title:string, message:string, targetUrl:string){
  const priv=Deno.env.get("VAPID_PRIVATE_KEY"),pub=Deno.env.get("VAPID_PUBLIC_KEY"),subject=Deno.env.get("VAPID_SUBJECT")||"mailto:mbisemeshack102@gmail.com";
  if(!priv||!pub)return;
@@ -104,6 +106,7 @@ async function savePushSubscription(db:any, role:string, projectId:string|null, 
         if (message.length < 1) return json({ error: "Andika ujumbe kwanza." }, 400);
         const { error: insertError } = await adminDb.from("project_messages").insert({ project_id: project.id, sender_role: "customer", message });
         if (insertError) throw insertError;
+        EdgeRuntime.waitUntil(sendPush(adminDb,"admin",null,"Ujumbe mpya wa mteja",project.customer_name+" ametuma ujumbe kwenye "+project.project_code,"/dashboard.html").catch(e=>console.warn("Push failure",e)));
       }
       const { error: readError } = await adminDb.from("project_messages")
         .update({ read_at: new Date().toISOString() })
@@ -166,6 +169,7 @@ async function savePushSubscription(db:any, role:string, projectId:string|null, 
         if (!message) return json({ error: "Andika jibu kwanza." }, 400);
         const { error } = await adminDb.from("project_messages").insert({ project_id: projectId, sender_role: "admin", message });
         if (error) throw error;
+        EdgeRuntime.waitUntil(sendPush(adminDb,"customer",projectId,"MESHACK WEB DESIGN","Umepewa jibu jipya kwenye kazi yako.","/projects.html").catch(e=>console.warn("Push failure",e)));
       } else {
         const status = String(body.status || "");
         const allowed = ["new","reviewing","accepted","in_progress","review_requested","delivered","completed","declined"];
