@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";\nimport webpush from "npm:web-push@3.6.7";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -26,9 +26,36 @@ Deno.serve(async (req) => {
     if (!serviceKey) return json({ error: "Project portal server is not configured." }, 503);
     const adminDb = createClient(url, serviceKey, { auth: { persistSession: false } });
     const body = await req.json();
-    const action = String(body.action || "");
+    const action = String(body.action || "");\n
+async function sendPush(db:any, role:string, projectId:string|null, title:string, message:string, targetUrl:string){
+ const priv=Deno.env.get("VAPID_PRIVATE_KEY"),pub=Deno.env.get("VAPID_PUBLIC_KEY"),subject=Deno.env.get("VAPID_SUBJECT")||"mailto:mbisemeshack102@gmail.com";
+ if(!priv||!pub)return;
+ try{webpush.setVapidDetails(subject,pub,priv);}catch(e){console.warn("VAPID setup failed",e);return;}
+ let q=db.from("push_subscriptions").select("id,subscription").eq("participant_role",role);
+ q=role==="admin"?q.is("project_id",null):q.eq("project_id",projectId);
+ const {data,error}=await q;if(error){console.warn("subscriptions query",error);return;}
+ for(const row of data||[]){try{await webpush.sendNotification(row.subscription,JSON.stringify({title,body:message,url:targetUrl}));}catch(e){const status=(e as any)?.statusCode;if(status===404||status===410){await db.from("push_subscriptions").delete().eq("id",row.id);}else console.warn("Push send failed",e);}}
+}
+async function savePushSubscription(db:any, role:string, projectId:string|null, subscription:any){
+ const endpoint=subscription?.endpoint;if(typeof endpoint!=="string"||!endpoint.startsWith("https://"))throw new Error("Push subscription si sahihi.");
+ let q=db.from("push_subscriptions").select("id").eq("participant_role",role);
+ q=role==="admin"?q.is("project_id",null):q.eq("project_id",projectId);
+ const {data,error}=await q;if(error)throw error;
+ for(const row of data||[])await db.from("push_subscriptions").delete().eq("id",row.id);
+ const {error:insertError}=await db.from("push_subscriptions").insert({participant_role:role,project_id:projectId,subscription,updated_at:new Date().toISOString()});
+ if(insertError)throw insertError;
+}
 
-    if (action === "create") {
+
+
+    if(action==="push_subscribe" && body.role==="customer"){
+      const code=String(body.projectCode||"").trim().toUpperCase(),token=String(body.accessToken||"");
+      if(!code||token.length<32)return json({error:"Weka namba ya kazi na siri."},400);
+      const {data:project,error}=await adminDb.from("client_projects").select("id,access_token_hash").eq("project_code",code).maybeSingle();
+      if(error)throw error;if(!project||project.access_token_hash!==await hashToken(token))return json({error:"Namba ya kazi au siri si sahihi."},403);
+      await savePushSubscription(adminDb,"customer",project.id,body.subscription);return json({success:true});
+    }
+\n    if (action === "create") {
       const name = String(body.name || "").trim().slice(0, 100);
       const email = String(body.email || "").trim().toLowerCase().slice(0, 254);
       const service = String(body.service || "").trim().slice(0, 120);
@@ -98,7 +125,11 @@ Deno.serve(async (req) => {
     const { data: isAdmin, error: adminError } = await authClient.rpc("is_site_admin");
     if (adminError || !isAdmin) return json({ error: "Huruhusiwi kutumia sehemu hii." }, 403);
 
-    if (action === "presence" && body.role === "admin") {
+
+    if(action==="push_subscribe" && body.role==="admin"){
+      await savePushSubscription(adminDb,"admin",null,body.subscription);return json({success:true});
+    }
+\n    if (action === "presence" && body.role === "admin") {
       const {error:ue}=await adminDb.from("project_presence").upsert({participant_key:"admin",project_id:null,participant_role:"admin",is_typing:body.isTyping===true,last_seen:new Date().toISOString()});
       if(ue)throw ue;
       const {data:customers,error:pe}=await adminDb.from("project_presence").select("project_id,is_typing,last_seen").eq("participant_role","customer");
