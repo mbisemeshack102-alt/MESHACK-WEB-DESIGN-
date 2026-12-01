@@ -1,0 +1,122 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+async function hashToken(token: string) {
+  const bytes = new TextEncoder().encode(token);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function validEmail(value: string) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+
+  try {
+    const url = Deno.env.get("SUPABASE_URL")!;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceKey) return json({ error: "Project portal server is not configured." }, 503);
+    const adminDb = createClient(url, serviceKey, { auth: { persistSession: false } });
+    const body = await req.json();
+    const action = String(body.action || "");
+
+    if (action === "create") {
+      const name = String(body.name || "").trim().slice(0, 100);
+      const email = String(body.email || "").trim().toLowerCase().slice(0, 254);
+      const service = String(body.service || "").trim().slice(0, 120);
+      const description = String(body.description || "").trim().slice(0, 5000);
+      const budget = String(body.budget || "").trim().slice(0, 100);
+      const deadline = String(body.deadline || "").trim();
+      const token = String(body.accessToken || "");
+      if (name.length < 2 || !validEmail(email) || service.length < 2 || description.length < 10 || token.length < 32) {
+        return json({ error: "Jaza jina, email sahihi, aina ya kazi na maelezo (angalau herufi 10)." }, 400);
+      }
+      if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) return json({ error: "Tarehe ya mwisho si sahihi." }, 400);
+      const random = crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
+      const projectCode = "MWD-" + random;
+      const { data, error } = await adminDb.from("client_projects").insert({
+        project_code: projectCode, customer_name: name, customer_email: email,
+        service, description, budget: budget || null, deadline: deadline || null,
+        access_token_hash: await hashToken(token),
+      }).select("project_code,customer_name,service,status,created_at").single();
+      if (error) throw error;
+      return json({ project: data, accessToken: token });
+    }
+
+    if (action === "lookup" || action === "customer_message") {
+      const code = String(body.projectCode || "").trim().toUpperCase();
+      const token = String(body.accessToken || "");
+      if (!code || token.length < 32) return json({ error: "Weka namba ya kazi na siri ya kuifikia." }, 400);
+      const { data: project, error } = await adminDb.from("client_projects").select("*").eq("project_code", code).maybeSingle();
+      if (error) throw error;
+      if (!project || project.access_token_hash !== await hashToken(token)) return json({ error: "Namba ya kazi au siri si sahihi." }, 403);
+
+      if (action === "customer_message") {
+        const message = String(body.message || "").trim().slice(0, 5000);
+        if (message.length < 1) return json({ error: "Andika ujumbe kwanza." }, 400);
+        const { error: insertError } = await adminDb.from("project_messages").insert({ project_id: project.id, sender_role: "customer", message });
+        if (insertError) throw insertError;
+      }
+      const { data: messages, error: messageError } = await adminDb.from("project_messages")
+        .select("id,sender_role,message,attachment_url,created_at").eq("project_id", project.id).order("created_at");
+      if (messageError) throw messageError;
+      const { access_token_hash: _secret, id: _id, ...safeProject } = project;
+      return json({ project: safeProject, messages });
+    }
+
+    const authHeader = req.headers.get("Authorization") || "";
+    const bearer = authHeader.replace(/^Bearer\s+/i, "");
+    if (!bearer) return json({ error: "Ingia kama msimamizi kwanza." }, 401);
+    const authClient = createClient(url, anonKey, { global: { headers: { Authorization: "Bearer " + bearer } }, auth: { persistSession: false } });
+    const { data: userData, error: authError } = await authClient.auth.getUser(bearer);
+    if (authError || !userData.user) return json({ error: "Session ya msimamizi si sahihi." }, 401);
+    const { data: isAdmin, error: adminError } = await authClient.rpc("is_site_admin");
+    if (adminError || !isAdmin) return json({ error: "Huruhusiwi kutumia sehemu hii." }, 403);
+
+    if (action === "admin_list") {
+      const { data: projects, error: listError } = await adminDb.from("client_projects").select("id,project_code,customer_name,customer_email,service,description,budget,deadline,status,created_at,updated_at").order("created_at", { ascending: false });
+      if (listError) throw listError;
+      const ids = (projects || []).map((p) => p.id);
+      let messages: unknown[] = [];
+      if (ids.length) {
+        const { data, error: msgError } = await adminDb.from("project_messages").select("id,project_id,sender_role,message,attachment_url,created_at").in("project_id", ids).order("created_at");
+        if (msgError) throw msgError;
+        messages = data || [];
+      }
+      return json({ projects: projects || [], messages });
+    }
+
+    if (action === "admin_message" || action === "admin_status") {
+      const projectId = String(body.projectId || "");
+      const { data: project, error: projectError } = await adminDb.from("client_projects").select("id").eq("id", projectId).maybeSingle();
+      if (projectError) throw projectError;
+      if (!project) return json({ error: "Kazi haijapatikana." }, 404);
+      if (action === "admin_message") {
+        const message = String(body.message || "").trim().slice(0, 5000);
+        if (!message) return json({ error: "Andika jibu kwanza." }, 400);
+        const { error } = await adminDb.from("project_messages").insert({ project_id: projectId, sender_role: "admin", message });
+        if (error) throw error;
+      } else {
+        const status = String(body.status || "");
+        const allowed = ["new","reviewing","accepted","in_progress","review_requested","delivered","completed","declined"];
+        if (!allowed.includes(status)) return json({ error: "Hali ya kazi si sahihi." }, 400);
+        const { error } = await adminDb.from("client_projects").update({ status, updated_at: new Date().toISOString() }).eq("id", projectId);
+        if (error) throw error;
+      }
+      return json({ success: true });
+    }
+
+    return json({ error: "Unknown action." }, 400);
+  } catch (error) {
+    console.error("project-portal:", error);
+    return json({ error: error instanceof Error ? error.message : "Unexpected server error." }, 500);
+  }
+});
