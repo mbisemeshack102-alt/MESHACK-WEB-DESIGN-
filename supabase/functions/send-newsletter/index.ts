@@ -42,18 +42,23 @@ Deno.serve(async (req) => {
     if (!emails.length) return new Response(JSON.stringify({ sent: 0, failed: 0, message: "There are no valid subscribers yet." }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     let sent = 0;
-    const failures: string[] = [];
+    const failures: { email: string; error: string }[] = [];
     for (const email of emails) {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: fromEmail, to: [email], subject, text: message }),
-      });
-      if (response.ok) sent++;
-      else failures.push(email);
+      try {
+        const response = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ from: fromEmail, to: [email], subject, text: message }),
+        });
+        if (response.ok) { sent++; continue; }
+        const detail = await response.text();
+        failures.push({ email, error: `Resend HTTP ${response.status}: ${detail.slice(0, 500)}` });
+      } catch (err) {
+        failures.push({ email, error: err instanceof Error ? err.message : "Network request failed" });
+      }
     }
 
-    return new Response(JSON.stringify({ sent, failed: failures.length, failedEmails: failures, total: emails.length }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ sent, failed: failures.length, failures, total: emails.length }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (error) {
     return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "Newsletter sending failed." }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
