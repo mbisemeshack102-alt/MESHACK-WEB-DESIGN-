@@ -51,6 +51,19 @@ Deno.serve(async (req) => {
       return json({ project: data, accessToken: token });
     }
 
+    if (action === "presence" && body.role === "customer") {
+      const code=String(body.projectCode||"").trim().toUpperCase(), token=String(body.accessToken||"");
+      if(!code||token.length<32)return json({error:"Weka namba ya kazi na siri."},400);
+      const {data:project,error}=await adminDb.from("client_projects").select("id,access_token_hash").eq("project_code",code).maybeSingle();
+      if(error)throw error;
+      if(!project||project.access_token_hash!==await hashToken(token))return json({error:"Namba ya kazi au siri si sahihi."},403);
+      const {error:upsertError}=await adminDb.from("project_presence").upsert({participant_key:"customer:"+project.id,project_id:project.id,participant_role:"customer",is_typing:body.isTyping===true,last_seen:new Date().toISOString()});
+      if(upsertError)throw upsertError;
+      const {data:a,error:pe}=await adminDb.from("project_presence").select("last_seen,is_typing").eq("participant_key","admin").maybeSingle();
+      if(pe)throw pe;
+      const online=!!a&&Date.now()-new Date(a.last_seen).getTime()<45000;
+      return json({admin:{online,typing:online&&!!a.is_typing,lastSeen:a?.last_seen||null}});
+    }
     if (action === "lookup" || action === "customer_message") {
       const code = String(body.projectCode || "").trim().toUpperCase();
       const token = String(body.accessToken || "");
@@ -85,6 +98,14 @@ Deno.serve(async (req) => {
     const { data: isAdmin, error: adminError } = await authClient.rpc("is_site_admin");
     if (adminError || !isAdmin) return json({ error: "Huruhusiwi kutumia sehemu hii." }, 403);
 
+    if (action === "presence" && body.role === "admin") {
+      const {error:ue}=await adminDb.from("project_presence").upsert({participant_key:"admin",project_id:null,participant_role:"admin",is_typing:body.isTyping===true,last_seen:new Date().toISOString()});
+      if(ue)throw ue;
+      const {data:customers,error:pe}=await adminDb.from("project_presence").select("project_id,is_typing,last_seen").eq("participant_role","customer");
+      if(pe)throw pe;
+      const now=Date.now();
+      return json({customers:(customers||[]).map(x=>({projectId:x.project_id,online:now-new Date(x.last_seen).getTime()<45000,typing:now-new Date(x.last_seen).getTime()<45000&&!!x.is_typing,lastSeen:x.last_seen}))});
+    }
     if (action === "admin_list") {
       const { error: readError } = await adminDb.from("project_messages")
         .update({ read_at: new Date().toISOString() })
@@ -99,7 +120,9 @@ Deno.serve(async (req) => {
         if (msgError) throw msgError;
         messages = data || [];
       }
-      return json({ projects: projects || [], messages });
+      const {data:presence,error:presenceError}=await adminDb.from("project_presence").select("project_id,is_typing,last_seen").eq("participant_role","customer");
+      if(presenceError)throw presenceError;
+      return json({ projects: projects || [], messages, presence: presence || [] });
     }
 
     if (action === "admin_message" || action === "admin_status") {
