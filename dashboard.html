@@ -53,7 +53,7 @@ document.getElementById('sendNewsletter').onclick=async()=>{
  try{
   const {data,error}=await client.functions.invoke('send-newsletter',{body:{subject,message}});
   if(error)throw error;
-  result.textContent='Completed: '+data.sent+' sent, '+data.failed+' failed, out of '+data.total+' subscribers.';
+  result.textContent='Completed: '+data.sent+' sent, '+data.failed+' failed, out of '+data.total+' subscribers.'+(data.failures&&data.failures.length?'\\n\\nFailure details: '+data.failures.map(x=>x.email+': '+x.error).join(' | '):'');
   if(data.sent>0){document.getElementById('newsletterSubject').value='';document.getElementById('newsletterMessage').value='';}
  }catch(error){result.textContent='Newsletter was not sent: '+(error.message||String(error))+' Check that the Supabase function is deployed and email secrets are configured.';console.error(error)}
  finally{button.disabled=false;button.textContent='Send to all subscribers';}
