@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.ai-website-advisor]
 verify_jwt = false
+
+[functions.project-portal]
+verify_jwt = false
