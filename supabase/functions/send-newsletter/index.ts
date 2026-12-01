@@ -14,9 +14,9 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const resendKey = Deno.env.get("RESEND_API_KEY");
-    const fromEmail = Deno.env.get("NEWSLETTER_FROM_EMAIL");
+    const fromEmail = Deno.env.get("NEWSLETTER_FROM_EMAIL") || Deno.env.get("CONTACT_FROM_EMAIL");
     if (!resendKey || !fromEmail) {
-      return new Response(JSON.stringify({ error: "Email service is not configured. Add RESEND_API_KEY and NEWSLETTER_FROM_EMAIL secrets." }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: "Email service is not configured. Add RESEND_API_KEY and either NEWSLETTER_FROM_EMAIL or CONTACT_FROM_EMAIL." }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     const authHeader = req.headers.get("Authorization") || "";
