@@ -55,13 +55,18 @@ document.getElementById('sendNewsletter').onclick=async()=>{
   if(error)throw error;
   result.textContent='Completed: '+data.sent+' sent, '+data.failed+' failed, out of '+data.total+' subscribers.'+(data.failures&&data.failures.length?'\\n\\nFailure details: '+data.failures.map(x=>x.email+': '+x.error).join(' | '):'');
   if(data.sent>0){document.getElementById('newsletterSubject').value='';document.getElementById('newsletterMessage').value='';}
- }catch(error){result.textContent='Newsletter was not sent: '+(error.message||String(error))+' Check that the Supabase function is deployed and email secrets are configured.';console.error(error)}
+ }catch(error){
+   let detail=error.message||String(error);
+   try{const response=error.context;if(response&&typeof response.json==='function'){const body=await response.json();if(body.error)detail=body.error;}}catch(_e){}
+   result.textContent='Newsletter haikutumwa: '+detail;
+   console.error('Newsletter error:',error);
+ }
  finally{button.disabled=false;button.textContent='Send to all subscribers';}
 };
 document.getElementById('loadMessages').onclick=()=>load('messages',document.getElementById('messages'));document.getElementById('loadSubscribers').onclick=()=>load('subscribers',document.getElementById('subscribers'));
-document.getElementById('enableNotifications').onclick=async()=>{if(!('Notification' in window)){document.getElementById('notificationStatus').textContent='This browser does not support notifications.';return}const p=await Notification.requestPermission();document.getElementById('notificationStatus').textContent=p==='granted'?'Notifications enabled. Keep this dashboard open.': 'Notification permission: '+p;};
-async function checkNew(){try{const {data,error}=await client.from('messages').select('id').order('created_at',{ascending:false}).limit(1);if(error||!data?.length)return;const newest=data[0].id;if(baseline===null){baseline=newest;return}if(newest!==baseline){baseline=newest;if('Notification' in window&&Notification.permission==='granted')new Notification('MESHACK WEB DESIGN',{body:'A new customer message has arrived.'});refreshAll();}}catch(e){console.warn(e)}}
-function startNotifications(){if(polling)clearInterval(polling);checkNew();polling=setInterval(checkNew,30000);}
+document.getElementById('enableNotifications').onclick=async()=>{const out=document.getElementById('notificationStatus');if(!('Notification' in window)){out.textContent='Browser hii haitumii notifications. Tumia Chrome iliyosasishwa.';return}try{const p=await Notification.requestPermission();out.textContent=p==='granted'?'Arifa zimewashwa. Acha Dashboard wazi ili upokee ujumbe mpya.':'Ruhusa ya arifa: '+p;}catch(e){out.textContent='Imeshindikana kuwasha arifa: '+(e.message||e)}};
+async function checkNew(){try{const {data,error}=await client.from('messages').select('id,name').order('created_at',{ascending:false}).limit(1);if(error){console.warn('Notification check failed:',error.message);return}if(!data?.length)return;const newest=data[0].id;if(baseline===null){baseline=newest;return}if(newest!==baseline){baseline=newest;if('Notification' in window&&Notification.permission==='granted'){const title='Ujumbe mpya wa MESHACK WEB DESIGN';const body='Ujumbe mpya kutoka kwa '+(data[0].name||'mteja')+'. Fungua Dashboard kuusoma.';new Notification(title,{body});}await refreshAll();}}catch(e){console.warn('Notification polling error:',e)}}
+function startNotifications(){if(polling)clearInterval(polling);baseline=null;checkNew();polling=setInterval(checkNew,10000);}
 client.auth.getSession().then(({data})=>showSession(data.session));
 </script>
 <!-- Global admin language selector and translation layer -->
