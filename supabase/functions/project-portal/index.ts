@@ -132,8 +132,10 @@ Deno.serve(async (req) => {
       const { data: messages, error: messageError } = await adminDb.from("project_messages")
         .select("id,sender_role,message,attachment_url,created_at,read_at").eq("project_id", project.id).order("created_at");
       if (messageError) throw messageError;
+      const { data: deliveries, error: deliveryError } = await adminDb.from("project_deliveries").select("id,title,preview_url,download_url,notes,created_at").eq("project_id", project.id).order("created_at", { ascending: false });
+      if (deliveryError) throw deliveryError;
       const { access_token_hash: _secret, id: _id, ...safeProject } = project;
-      return json({ project: safeProject, messages });
+      return json({ project: safeProject, messages, deliveries: deliveries || [] });
     }
 
     const authHeader = req.headers.get("Authorization") || "";
@@ -179,6 +181,24 @@ Deno.serve(async (req) => {
       const {data:presence,error:presenceError}=await adminDb.from("project_presence").select("project_id,is_typing,last_seen").eq("participant_role","customer");
       if(presenceError)throw presenceError;
       return json({ projects: projects || [], messages, presence: presence || [] });
+    }
+
+    if (action === "admin_delivery") {
+      const projectId = String(body.projectId || "");
+      const title = String(body.title || "").trim().slice(0, 160);
+      const previewUrl = String(body.previewUrl || "").trim().slice(0, 2000);
+      const downloadUrl = String(body.downloadUrl || "").trim().slice(0, 2000);
+      const notes = String(body.notes || "").trim().slice(0, 4000);
+      const validHttp = (v: string) => !v || /^https:\/\//i.test(v);
+      if (!projectId || title.length < 2 || !validHttp(previewUrl) || !validHttp(downloadUrl)) return json({ error: "Weka kichwa na link sahihi za HTTPS." }, 400);
+      const { data: project, error: projectError } = await adminDb.from("client_projects").select("id,project_code").eq("id", projectId).maybeSingle();
+      if (projectError) throw projectError;
+      if (!project) return json({ error: "Kazi haijapatikana." }, 404);
+      const { error } = await adminDb.from("project_deliveries").insert({ project_id: projectId, title, preview_url: previewUrl || null, download_url: downloadUrl || null, notes: notes || null });
+      if (error) throw error;
+      await adminDb.from("client_projects").update({ status: "delivered", updated_at: new Date().toISOString() }).eq("id", projectId);
+      await notifyAdminDevices(adminDb, url, anonKey, serviceKey, "Kazi imewasilishwa", "Delivery mpya imeongezwa kwa " + project.project_code + ".");
+      return json({ success: true });
     }
 
     if (action === "admin_message" || action === "admin_status") {
