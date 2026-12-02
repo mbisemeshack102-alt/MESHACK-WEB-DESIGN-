@@ -12,8 +12,8 @@
 <button id="sendNewsletter" type="button">Send to all subscribers</button><p id="newsletterStatus" role="status" aria-live="polite"></p>
 <small>Sending is restricted to the authorized admin. Each subscriber receives a separate email address delivery.</small></section></div>
 <p><a href="./">← Back to website</a></p></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://unpkg.com/@supabase/supabase-js@2"></script><script>
-const client=window.supabase ? window.supabase.createClient('https://oumxwommxwdpykwzqvfy.supabase.co','sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx') : null;
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const client=window.supabase.createClient('https://oumxwommxwdpykwzqvfy.supabase.co','sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx');
 const priceKeys=[['landing','Landing Page'],['business','Business Website'],['portfolio','Portfolio Website'],['database','Website with Database'],['dashboard','Admin Dashboard'],['custom','Custom Project']];
 
 const editablePackages=[['landing','Landing Page'],['business','Business Website'],['portfolio','Portfolio Website'],['database','Website with Database'],['dashboard','Admin Dashboard'],['custom','Custom Project']];
@@ -24,80 +24,15 @@ const bannerFile=document.getElementById('bannerFile'),bannerPreview=document.ge
 bannerFile.addEventListener('change',()=>{const f=bannerFile.files?.[0];if(!f)return;if(!f.type.startsWith('image/')){bannerStatus.textContent='Please choose an image file.';bannerFile.value='';return}if(f.size>8*1024*1024){bannerStatus.textContent='Image must be smaller than 8 MB.';bannerFile.value='';return}bannerPreview.src=URL.createObjectURL(f);bannerPreview.style.display='block';bannerStatus.textContent='Preview ready. Publish to replace the current banner.';});
 document.getElementById('publishBanner').addEventListener('click',async()=>{const file=bannerFile.files?.[0];if(!file){bannerStatus.textContent='Choose an image first.';return}if(!file.type.startsWith('image/')){bannerStatus.textContent='Please choose a valid image file.';return}if(file.size>8*1024*1024){bannerStatus.textContent='Image must be smaller than 8 MB.';return}const button=document.getElementById('publishBanner');button.disabled=true;bannerStatus.textContent='Checking admin session and uploading...';try{const {data:sessionData,error:sessionError}=await client.auth.getSession();if(sessionError)throw new Error('Session check failed: '+sessionError.message);if(!sessionData.session)throw new Error('Your admin session has expired. Sign in again, then upload.');const {error}=await client.storage.from('site-assets').upload('hero.jpg',file,{upsert:true,contentType:file.type,cacheControl:'0'});if(error)throw new Error('Storage rejected upload ('+(error.statusCode||'')+'): '+error.message);bannerStatus.textContent='Success! The homepage banner has been replaced. Refresh the public website. If the old image remains, refresh again after a few seconds.';bannerFile.value='';}catch(e){const msg=e.message||String(e);bannerStatus.textContent='Upload failed: '+msg+(msg.toLowerCase().includes('fetch')?' — Supabase Storage could not be reached. Check internet connection, Supabase project status, and the Storage endpoint.':'');console.error('Banner upload diagnostic:',e);}finally{button.disabled=false;}});
 
-const login=document.getElementById('login');
-const app=document.getElementById('app');
-const status=document.getElementById('loginStatus');
-const signInButton=document.getElementById('signin');
-let polling=null,baseline=null,presenceTimer=null;
+const login=document.getElementById('login'),app=document.getElementById('app'),status=document.getElementById('loginStatus');let polling=null,baseline=null,presenceTimer=null;
 let messageCache=[];
 function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function setLoginStatus(message,isError=false){status.textContent=message;status.style.color=isError?'#ff9b9b':'#a9bdd5';}
-async function showSession(session){
- if(session){
-  login.style.display='none';app.style.display='block';
-  await Promise.allSettled([refreshAll(),loadPrices()]);
-  startNotifications();startAdminPresence();loadProjects();
- }else{
-  login.style.display='block';app.style.display='none';
-  if(polling)clearInterval(polling);
-  if(presenceTimer)clearInterval(presenceTimer);
- }
-}
-signInButton.addEventListener('click',async()=>{
- const email=document.getElementById('email').value.trim();
- const password=document.getElementById('password').value;
- if(!email||!password){setLoginStatus('Weka barua pepe na nenosiri kwanza.',true);return;}
- if(!window.supabase){setLoginStatus('Huduma ya kuingia haijapakia. Angalia intaneti kisha refresh ukurasa.',true);return;}
- signInButton.disabled=true;signInButton.textContent='Ingia...';setLoginStatus('Inathibitisha akaunti...');
- try{
-  const {data,error}=await client.auth.signInWithPassword({email,password});
-  if(error)throw error;
-  if(!data?.session)throw new Error('Akaunti haikufungua session. Jaribu tena.');
-  setLoginStatus('Umeingia kikamilifu.');
-  await showSession(data.session);
- }catch(error){
-  setLoginStatus('Kuingia kumeshindikana: '+(error.message||String(error)),true);
- }finally{
-  signInButton.disabled=false;signInButton.textContent='Sign in';
- }
-});
-document.getElementById('forgotPassword').addEventListener('click',async()=>{
- const email=document.getElementById('email').value.trim();
- if(!email){setLoginStatus('Weka barua pepe ya admin kwanza.',true);return;}
- const button=document.getElementById('forgotPassword');button.disabled=true;setLoginStatus('Inatuma kiungo cha kubadili nenosiri...');
- try{
-  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
-  if(error)throw error;
-  setLoginStatus('Kiungo kimetumwa. Angalia email na spam.');
- }catch(error){setLoginStatus('Imeshindikana kutuma kiungo: '+(error.message||String(error)),true);}
- finally{button.disabled=false;}
-});
-document.getElementById('savePassword').addEventListener('click',async()=>{
- const password=document.getElementById('newPassword').value;
- if(password.length<6){setLoginStatus('Nenosiri liwe na angalau herufi 6.',true);return;}
- const button=document.getElementById('savePassword');button.disabled=true;
- try{
-  const {error}=await client.auth.updateUser({password});
-  if(error)throw error;
-  setLoginStatus('Nenosiri limebadilishwa. Sasa unaweza kuingia.');
-  document.getElementById('resetPanel').hidden=true;document.getElementById('password').value='';
- }catch(error){setLoginStatus('Kubadili nenosiri kumeshindikana: '+(error.message||String(error)),true);}
- finally{button.disabled=false;}
-});
-document.getElementById('logout').addEventListener('click',async()=>{
- const button=document.getElementById('logout');button.disabled=true;
- try{const {error}=await client.auth.signOut();if(error)throw error;await showSession(null);}
- catch(error){alert('Sign out imeshindikana: '+(error.message||String(error)));}
- finally{button.disabled=false;}
-});
-if(client) client.auth.onAuthStateChange((event,session)=>{
- if(event==='PASSWORD_RECOVERY'){
-  login.style.display='block';app.style.display='none';document.getElementById('resetPanel').hidden=false;
-  setLoginStatus('Weka nenosiri jipya hapa chini.');
- }else if(event==='SIGNED_OUT'){showSession(null);}
- else if(session){showSession(session);}
-});
-
+async function showSession(session){if(session){login.style.display='none';app.style.display='block';refreshAll();loadPrices();startNotifications();startAdminPresence();loadProjects();}else{login.style.display='block';app.style.display='none';if(polling)clearInterval(polling);}}
+document.getElementById('signin').onclick=async()=>{status.textContent='Signing in...';let {data,error}=await client.auth.signInWithPassword({email:document.getElementById('email').value,password:document.getElementById('password').value});status.textContent=error?error.message:'Signed in.';if(data.session)showSession(data.session)};
+document.getElementById('forgotPassword').onclick=async()=>{const email=document.getElementById('email').value.trim();if(!email){status.textContent='Enter your admin email first.';return}status.textContent='Sending password reset email...';const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});status.textContent=error?'Could not send reset email: '+error.message:'Password reset link sent. Check your email inbox and spam folder.';};
+document.getElementById('savePassword').onclick=async()=>{const password=document.getElementById('newPassword').value;if(password.length<6){status.textContent='Password must be at least 6 characters.';return}const {error}=await client.auth.updateUser({password});status.textContent=error?'Password update failed: '+error.message:'Password updated successfully. You can now sign in with the new password.';if(!error){document.getElementById('resetPanel').hidden=true;document.getElementById('password').value='';}};
+document.getElementById('logout').onclick=async()=>{await client.auth.signOut();showSession(null)};
+client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){login.style.display='block';app.style.display='none';document.getElementById('resetPanel').hidden=false;status.textContent='Enter your new admin password below.';}else showSession(session);});
 async function load(table,target){target.textContent='Loading...';const {data,error}=await client.from(table).select('*').order('created_at',{ascending:false});if(error){target.textContent='Access error: '+error.message;return}if(!data.length){target.textContent='No records yet.';document.getElementById(table==='messages'?'messageCount':'subscriberCount').textContent='(0)';if(table==='messages')messageCache=[];return}
 if(table==='messages'){messageCache=data;renderMessages(data);return}
 target.innerHTML=data.map(x=>'<article class="panel"><b>'+escapeHTML(x.email)+'</b><p><small>'+escapeHTML(x.created_at||'')+'</small></p><button class="delete" data-table="subscribers" data-id="'+escapeHTML(x.id)+'">Delete subscriber</button></article>').join('');
@@ -194,15 +129,7 @@ async function checkNew(){try{const {data,error}=await client.from('messages').s
 async function sendAdminPresence(isTyping=false){try{const {data,error}=await client.functions.invoke('project-portal',{body:{action:'presence',role:'admin',isTyping}});if(error)throw error;const online=(data.customers||[]).filter(x=>x.online).length,typing=(data.customers||[]).filter(x=>x.online&&x.typing).length;const el=document.getElementById('customerPresenceSummary');if(el)el.textContent=online+' mteja/wateja online'+(typing?' · '+typing+' wanaandika':'');(data.customers||[]).forEach(x=>{const node=document.querySelector('[data-presence-id="'+x.projectId+'"]');if(node)node.innerHTML=x.online?'<span style="color:#70e49a">● Mteja yupo online</span>'+(x.typing?' · Anaandika...':''):'Mteja yupo offline';});}catch(e){console.warn(e);}}
 function startAdminPresence(){if(presenceTimer)clearInterval(presenceTimer);sendAdminPresence(false);presenceTimer=setInterval(()=>sendAdminPresence(false),15000);}
 function startNotifications(){if(polling)clearInterval(polling);baseline=null;checkNew();polling=setInterval(checkNew,10000);}
-if(!window.supabase){
- setLoginStatus('Supabase SDK haijapakia. Hakikisha intaneti ipo kisha refresh ukurasa.',true);
- signInButton.disabled=true;
-}else{
- client.auth.getSession().then(({data,error})=>{
-  if(error){setLoginStatus('Imeshindikana kusoma session: '+error.message,true);return;}
-  showSession(data.session);
- }).catch(error=>setLoginStatus('Hitilafu ya kuanzisha admin: '+(error.message||String(error)),true));
-}
+client.auth.getSession().then(({data})=>showSession(data.session));
 </script>
 <!-- Global admin language selector and translation layer -->
 <style>#adminLanguage{padding:8px;background:#10233b;color:#edf4ff;border:1px solid #36506e;border-radius:8px;margin:8px 0}</style>
