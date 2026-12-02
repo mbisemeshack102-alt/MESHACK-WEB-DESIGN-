@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin | MESHACK WEB DESIGN</title><style>
 *{box-sizing:border-box}body{margin:0;background:#071426;color:#edf4ff;font-family:Arial,sans-serif;padding:20px}main{max-width:1000px;margin:auto}h1,h2{color:#ff965e}section,.panel{background:#10233b;border:1px solid #203b5a;border-radius:14px;padding:20px;margin:18px 0}input,button{padding:12px;margin:6px 0;border-radius:8px;border:1px solid #36506e;width:100%}input{background:#071426;color:white}button{background:#ff7a35;color:#071426;font-weight:bold;cursor:pointer}button.secondary{background:#203b5a;color:white}small{color:#a9bdd5}#app{display:none}.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:200px}.danger{background:#a83d3d;color:white}a{color:#ff965e}.delete{background:#a83d3d;color:white;width:auto;padding:8px 12px} .panel p{margin:12px 0;overflow-wrap:anywhere}
 </style></head><body><main><h1>MESHACK WEB DESIGN</h1><p>Private admin dashboard</p>
-<section id="login"><h2>Admin sign in</h2><small>Use your admin account from Supabase Authentication.</small><input id="email" type="email" placeholder="Admin email" autocomplete="username"><input id="password" type="password" placeholder="Password" autocomplete="current-password"><button id="signin">Sign in</button><button id="forgotPassword" class="secondary" type="button">Forgot password?</button><p id="loginStatus" role="status"></p><div id="resetPanel" hidden><h2>Set a new password</h2><input id="newPassword" type="password" placeholder="New password (at least 6 characters)" autocomplete="new-password"><button id="savePassword">Update password</button></div></section>
+<section id="login"><h2>Admin sign in</h2><small>Use your admin account from Supabase Authentication.</small><input id="email" type="email" placeholder="Admin email" autocomplete="username"><input id="password" type="password" placeholder="Password" autocomplete="current-password"><button id="signin" type="button">Sign in</button><button id="forgotPassword" class="secondary" type="button">Forgot password?</button><p id="loginStatus" role="status"></p><div id="resetPanel" hidden><h2>Set a new password</h2><input id="newPassword" type="password" placeholder="New password (at least 6 characters)" autocomplete="new-password"><button id="savePassword">Update password</button></div></section>
 <div id="app"><section><div class="row"><div><h2>Messages <span id="messageCount"></span></h2><button id="loadMessages" class="secondary">Refresh messages</button></div><div><h2>Subscribers <span id="subscriberCount"></span></h2><button id="loadSubscribers" class="secondary">Refresh subscribers</button></div></div><button id="enableNotifications" class="secondary">Enable notifications</button><p id="notificationStatus" role="status"></p><button id="logout" class="danger">Sign out</button></section>
 <section id="bannerEditor"><h2>Website Banner</h2><p>Choose a new banner image from your phone, preview it, then publish.</p><input id="bannerFile" type="file" accept="image/*"><img id="bannerPreview" alt="Banner preview" style="display:none;max-width:100%;max-height:320px;border-radius:12px;margin:12px 0"><button id="publishBanner">Publish banner image</button><p id="bannerStatus" role="status"></p><small>Image is stored in Supabase Storage and used on the public website.</small></section><section id="pricingEditor"><h2>Change Website Prices</h2><p>Update package prices shown publicly on your website.</p><div id="priceFields"></div><button id="savePrices">Save prices</button><p id="priceStatus" role="status"></p></section><section id="projectsAdmin"><h2>Project Management · Kazi za wateja</h2><p>Ona maombi, badili hatua ya kazi na jibu ujumbe wa mteja.</p><p><a href="./client-delivery.html" target="_blank" rel="noopener">Open Client Delivery Portal ↗</a></p><p id="customerPresenceSummary" class="muted">Inaangalia wateja online...</p><button id="refreshProjects" class="secondary">Refresh kazi</button><div id="projectList"><small>Ingia kama admin kisha refresh.</small></div></section>
 <section><h2>Customer messages</h2><input id="messageSearch" type="search" placeholder="Search name, email, or message..." aria-label="Search messages"><div id="messages"><small>Sign in and refresh to load.</small></div></section><section><h2>Newsletter subscribers</h2><div id="subscribers"><small>Sign in and refresh to load.</small></div></section>
@@ -28,7 +28,30 @@ const login=document.getElementById('login'),app=document.getElementById('app'),
 let messageCache=[];
 function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function showSession(session){if(session){login.style.display='none';app.style.display='block';refreshAll();loadPrices();startNotifications();startAdminPresence();loadProjects();}else{login.style.display='block';app.style.display='none';if(polling)clearInterval(polling);}}
-document.getElementById('signin').onclick=async()=>{status.textContent='Signing in...';let {data,error}=await client.auth.signInWithPassword({email:document.getElementById('email').value,password:document.getElementById('password').value});status.textContent=error?error.message:'Signed in.';if(data.session)showSession(data.session)};
+const signInButton=document.getElementById('signin');
+signInButton.type='button';
+signInButton.addEventListener('click',async()=>{
+ if(signInButton.disabled)return;
+ const email=document.getElementById('email').value.trim();
+ const password=document.getElementById('password').value;
+ if(!email||!password){status.textContent='Enter your admin email and password first.';return;}
+ signInButton.disabled=true;
+ signInButton.textContent='Signing in...';
+ status.textContent='Connecting to Supabase...';
+ try{
+  const {data,error}=await client.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  if(!data.session)throw new Error('Login did not create a session. Check the email and password.');
+  status.textContent='Signed in successfully. Opening dashboard...';
+  await showSession(data.session);
+ }catch(error){
+  status.textContent='Sign in failed: '+(error?.message||String(error));
+  console.error('Admin sign-in error:',error);
+ }finally{
+  signInButton.disabled=false;
+  signInButton.textContent='Sign in';
+ }
+});
 document.getElementById('forgotPassword').onclick=async()=>{const email=document.getElementById('email').value.trim();if(!email){status.textContent='Enter your admin email first.';return}status.textContent='Sending password reset email...';const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});status.textContent=error?'Could not send reset email: '+error.message:'Password reset link sent. Check your email inbox and spam folder.';};
 document.getElementById('savePassword').onclick=async()=>{const password=document.getElementById('newPassword').value;if(password.length<6){status.textContent='Password must be at least 6 characters.';return}const {error}=await client.auth.updateUser({password});status.textContent=error?'Password update failed: '+error.message:'Password updated successfully. You can now sign in with the new password.';if(!error){document.getElementById('resetPanel').hidden=true;document.getElementById('password').value='';}};
 document.getElementById('logout').onclick=async()=>{await client.auth.signOut();showSession(null)};
