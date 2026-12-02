@@ -86,7 +86,28 @@ async function loadProjects(){
 }
 document.getElementById('refreshProjects').onclick=loadProjects;
 document.getElementById('loadMessages').onclick=()=>load('messages',document.getElementById('messages'));document.getElementById('loadSubscribers').onclick=()=>load('subscribers',document.getElementById('subscribers'));
-document.getElementById('enableNotifications').onclick=async()=>{const out=document.getElementById('notificationStatus');if(!('Notification' in window)){out.textContent='Browser hii haitumii notifications. Tumia Chrome iliyosasishwa.';return}try{const p=await Notification.requestPermission();out.textContent=p==='granted'?'Arifa zimewashwa. Acha Dashboard wazi ili upokee ujumbe mpya.':'Ruhusa ya arifa: '+p;}catch(e){out.textContent='Imeshindikana kuwasha arifa: '+(e.message||e)}};
+function urlBase64ToUint8Array(value){const padding='='.repeat((4-value.length%4)%4);const base64=(value+padding).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(base64);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
+document.getElementById('enableNotifications').onclick=async()=>{
+ const out=document.getElementById('notificationStatus'),button=document.getElementById('enableNotifications');
+ button.disabled=true;out.textContent='Inaandaa arifa za kifaa hiki...';
+ try{
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))throw new Error('Browser hii haitumii Web Push. Tumia Chrome iliyosasishwa na tovuti ya HTTPS.');
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted')throw new Error('Ruhusa ya arifa haijatolewa: '+permission);
+  const {data:cfg,error:cfgError}=await client.functions.invoke('save-push-subscription',{body:{action:'config'}});
+  if(cfgError)throw cfgError;
+  if(!cfg?.publicKey)throw new Error('VAPID_PUBLIC_KEY haijapatikana kwenye Edge Function.');
+  const registration=await navigator.serviceWorker.register('/sw.js');
+  await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(cfg.publicKey)});
+  const {data:saveData,error:saveError}=await client.functions.invoke('save-push-subscription',{body:{action:'subscribe',subscription:subscription.toJSON()}});
+  if(saveError)throw saveError;
+  if(!saveData?.success)throw new Error(saveData?.error||'Subscription haijahifadhiwa.');
+  out.textContent='Arifa zimeunganishwa kwenye kifaa hiki. Utapokea taarifa mteja akituma ujumbe hata Dashboard ikiwa imefungwa.';
+ }catch(e){out.textContent='Imeshindikana kuwasha arifa: '+(e.message||String(e));console.error('Push setup error:',e);}
+ finally{button.disabled=false;}
+};
 async function checkNew(){try{const {data,error}=await client.from('messages').select('id,name').order('created_at',{ascending:false}).limit(1);if(error){console.warn('Notification check failed:',error.message);return}if(!data?.length)return;const newest=data[0].id;if(baseline===null){baseline=newest;return}if(newest!==baseline){baseline=newest;if('Notification' in window&&Notification.permission==='granted'){const title='Ujumbe mpya wa MESHACK WEB DESIGN';const body='Ujumbe mpya kutoka kwa '+(data[0].name||'mteja')+'. Fungua Dashboard kuusoma.';new Notification(title,{body});}await refreshAll();}}catch(e){console.warn('Notification polling error:',e)}}
 async function sendAdminPresence(isTyping=false){try{const {data,error}=await client.functions.invoke('project-portal',{body:{action:'presence',role:'admin',isTyping}});if(error)throw error;const online=(data.customers||[]).filter(x=>x.online).length,typing=(data.customers||[]).filter(x=>x.online&&x.typing).length;const el=document.getElementById('customerPresenceSummary');if(el)el.textContent=online+' mteja/wateja online'+(typing?' · '+typing+' wanaandika':'');(data.customers||[]).forEach(x=>{const node=document.querySelector('[data-presence-id="'+x.projectId+'"]');if(node)node.innerHTML=x.online?'<span style="color:#70e49a">● Mteja yupo online</span>'+(x.typing?' · Anaandika...':''):'Mteja yupo offline';});}catch(e){console.warn(e);}}
 function startAdminPresence(){if(presenceTimer)clearInterval(presenceTimer);sendAdminPresence(false);presenceTimer=setInterval(()=>sendAdminPresence(false),15000);}
