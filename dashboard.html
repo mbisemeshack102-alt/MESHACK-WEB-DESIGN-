@@ -12,7 +12,8 @@
 <button id="sendNewsletter" type="button">Send to all subscribers</button><p id="newsletterStatus" role="status" aria-live="polite"></p>
 <small>Sending is restricted to the authorized admin. Each subscriber receives a separate email address delivery.</small></section></div>
 <p><a href="./">← Back to website</a></p></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+<script>
+function initializeDashboard(){
 const client=window.supabase.createClient('https://oumxwommxwdpykwzqvfy.supabase.co','sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx');
 const priceKeys=[['landing','Landing Page'],['business','Business Website'],['portfolio','Portfolio Website'],['database','Website with Database'],['dashboard','Admin Dashboard'],['custom','Custom Project']];
 
@@ -152,6 +153,35 @@ async function sendAdminPresence(isTyping=false){try{const {data,error}=await cl
 function startAdminPresence(){if(presenceTimer)clearInterval(presenceTimer);sendAdminPresence(false);presenceTimer=setInterval(()=>sendAdminPresence(false),15000);}
 function startNotifications(){if(polling)clearInterval(polling);baseline=null;checkNew();polling=setInterval(checkNew,10000);}
 client.auth.getSession().then(({data,error})=>{if(error)throw error;showSession(data.session);}).catch(e=>{status.textContent='Imeshindikana kuanzisha dashboard: '+(e.message||String(e));console.error('Initial session error:',e);});
+
+}
+(function loadSupabaseClient(){
+ const status=document.getElementById('loginStatus');
+ const urls=[
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+  'https://unpkg.com/@supabase/supabase-js@2'
+ ];
+ function load(index){
+  if(index>=urls.length){
+   if(status)status.textContent='Imeshindikana kupakia huduma ya kuingia (Supabase SDK). Hakikisha intaneti inafanya kazi kisha refresh ukurasa.';
+   return;
+  }
+  const script=document.createElement('script');
+  script.src=urls[index];
+  script.async=true;
+  script.onload=()=>{
+   if(window.supabase&&typeof window.supabase.createClient==='function'){
+    try{initializeDashboard();}catch(error){
+     if(status)status.textContent='Dashboard initialization error: '+(error?.message||String(error));
+     console.error('Dashboard initialization error:',error);
+    }
+   }else{load(index+1);}
+  };
+  script.onerror=()=>load(index+1);
+  document.head.appendChild(script);
+ }
+ load(0);
+})();
 </script>
 <!-- Global admin language selector and translation layer -->
 <style>#adminLanguage{padding:8px;background:#10233b;color:#edf4ff;border:1px solid #36506e;border-radius:8px;margin:8px 0}</style>
