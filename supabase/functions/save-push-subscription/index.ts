@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
     }
 
     const authHeader = req.headers.get("Authorization") || "";
-    const bearer = authHeader.replace(/^Bearer\\s+/i, "");
+    const bearer = authHeader.replace(/^Bearer\s+/i, "");
     if (!bearer) return json({ error: "Admin login required." }, 401);
 
     const authClient = createClient(url, anonKey, {
