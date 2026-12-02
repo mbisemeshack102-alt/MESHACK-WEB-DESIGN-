@@ -31,6 +31,7 @@ function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;',
 async function showSession(session){if(session){login.style.display='none';app.style.display='block';refreshAll();loadPrices();startNotifications();startAdminPresence();loadProjects();}else{login.style.display='block';app.style.display='none';if(polling)clearInterval(polling);}}
 const signInButton=document.getElementById('signin');
 signInButton.type='button';
+signInButton.disabled=false;
 signInButton.addEventListener('click',async()=>{
  if(signInButton.disabled)return;
  const email=document.getElementById('email').value.trim();
@@ -157,13 +158,17 @@ client.auth.getSession().then(({data,error})=>{if(error)throw error;showSession(
 }
 (function loadSupabaseClient(){
  const status=document.getElementById('loginStatus');
+ const button=document.getElementById('signin');
  const urls=[
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
   'https://unpkg.com/@supabase/supabase-js@2'
  ];
+ if(status)status.textContent='Inapakia huduma ya kuingia...';
+ if(button)button.disabled=true;
  function load(index){
   if(index>=urls.length){
-   if(status)status.textContent='Imeshindikana kupakia huduma ya kuingia (Supabase SDK). Hakikisha intaneti inafanya kazi kisha refresh ukurasa.';
+   if(status)status.textContent='Login haijaanza: Supabase SDK haijapakia. Angalia intaneti kisha bonyeza Refresh ukurasa.';
+   if(button)button.disabled=false;
    return;
   }
   const script=document.createElement('script');
@@ -171,8 +176,12 @@ client.auth.getSession().then(({data,error})=>{if(error)throw error;showSession(
   script.async=true;
   script.onload=()=>{
    if(window.supabase&&typeof window.supabase.createClient==='function'){
-    try{initializeDashboard();}catch(error){
+    try{
+     initializeDashboard();
+     if(button)button.disabled=false;
+    }catch(error){
      if(status)status.textContent='Dashboard initialization error: '+(error?.message||String(error));
+     if(button)button.disabled=false;
      console.error('Dashboard initialization error:',error);
     }
    }else{load(index+1);}
@@ -180,6 +189,11 @@ client.auth.getSession().then(({data,error})=>{if(error)throw error;showSession(
   script.onerror=()=>load(index+1);
   document.head.appendChild(script);
  }
+ if(button)button.addEventListener('click',()=>{
+  if(!window.supabase||typeof window.supabase.createClient!=='function'){
+   if(status)status.textContent='Bado login haijapakia. Hakikisha intaneti ipo kisha refresh ukurasa.';
+  }
+ });
  load(0);
 })();
 </script>
