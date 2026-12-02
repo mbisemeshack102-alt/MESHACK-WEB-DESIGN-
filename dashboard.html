@@ -13,7 +13,7 @@
 <small>Sending is restricted to the authorized admin. Each subscriber receives a separate email address delivery.</small></section></div>
 <p><a href="./">← Back to website</a></p></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://unpkg.com/@supabase/supabase-js@2"></script><script>
-const client=window.supabase.createClient('https://oumxwommxwdpykwzqvfy.supabase.co','sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx');
+const client=window.supabase ? window.supabase.createClient('https://oumxwommxwdpykwzqvfy.supabase.co','sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx') : null;
 const priceKeys=[['landing','Landing Page'],['business','Business Website'],['portfolio','Portfolio Website'],['database','Website with Database'],['dashboard','Admin Dashboard'],['custom','Custom Project']];
 
 const editablePackages=[['landing','Landing Page'],['business','Business Website'],['portfolio','Portfolio Website'],['database','Website with Database'],['dashboard','Admin Dashboard'],['custom','Custom Project']];
@@ -90,7 +90,7 @@ document.getElementById('logout').addEventListener('click',async()=>{
  catch(error){alert('Sign out imeshindikana: '+(error.message||String(error)));}
  finally{button.disabled=false;}
 });
-client.auth.onAuthStateChange((event,session)=>{
+if(client) client.auth.onAuthStateChange((event,session)=>{
  if(event==='PASSWORD_RECOVERY'){
   login.style.display='block';app.style.display='none';document.getElementById('resetPanel').hidden=false;
   setLoginStatus('Weka nenosiri jipya hapa chini.');
