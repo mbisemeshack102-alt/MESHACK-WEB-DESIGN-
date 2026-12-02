@@ -106,11 +106,20 @@ Deno.serve(async (req) => {
       const now=Date.now();
       return json({customers:(customers||[]).map(x=>({projectId:x.project_id,online:now-new Date(x.last_seen).getTime()<45000,typing:now-new Date(x.last_seen).getTime()<45000&&!!x.is_typing,lastSeen:x.last_seen}))});
     }
-    if (action === "admin_list") {
+    if (action === "admin_mark_read") {
+      const projectId = String(body.projectId || "");
+      if (!projectId) return json({ error: "Chagua mazungumzo kwanza." }, 400);
+      const { data: project, error: projectError } = await adminDb.from("client_projects").select("id").eq("id", projectId).maybeSingle();
+      if (projectError) throw projectError;
+      if (!project) return json({ error: "Kazi haijapatikana." }, 404);
       const { error: readError } = await adminDb.from("project_messages")
         .update({ read_at: new Date().toISOString() })
-        .eq("sender_role", "customer").is("read_at", null);
+        .eq("project_id", projectId).eq("sender_role", "customer").is("read_at", null);
       if (readError) throw readError;
+      return json({ success: true });
+    }
+
+    if (action === "admin_list") {
       const { data: projects, error: listError } = await adminDb.from("client_projects").select("id,project_code,customer_name,customer_email,service,description,budget,deadline,status,created_at,updated_at").order("created_at", { ascending: false });
       if (listError) throw listError;
       const ids = (projects || []).map((p) => p.id);
