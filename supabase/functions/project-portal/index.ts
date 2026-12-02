@@ -15,6 +15,48 @@ async function hashToken(token: string) {
 }
 function validEmail(value: string) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
 
+async function notifyAdminDevices(adminDb: ReturnType<typeof createClient>, url: string, anonKey: string, serviceKey: string, title: string, message: string) {
+  const pushToken = Deno.env.get("PUSH_SEND_TOKEN");
+  if (!pushToken) return;
+  const { data: rows, error } = await adminDb
+    .from("push_subscriptions")
+    .select("id,subscription")
+    .eq("participant_role", "admin")
+    .eq("is_active", true);
+  if (error) {
+    console.error("Could not load admin push subscriptions:", error);
+    return;
+  }
+  for (const row of rows || []) {
+    try {
+      const response = await fetch(url + "/functions/v1/send-push-", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": serviceKey,
+          "Authorization": "Bearer " + serviceKey,
+          "x-push-token": pushToken,
+        },
+        body: JSON.stringify({
+          subscription: row.subscription,
+          title,
+          message,
+          url: "/dashboard.html",
+        }),
+      });
+      if (!response.ok) {
+        const detail = await response.text();
+        console.error("Push delivery failed:", response.status, detail);
+        if (response.status === 410) {
+          await adminDb.from("push_subscriptions").update({ is_active: false }).eq("id", row.id);
+        }
+      }
+    } catch (error) {
+      console.error("Push request failed:", error);
+    }
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
@@ -77,6 +119,11 @@ Deno.serve(async (req) => {
         if (message.length < 1) return json({ error: "Andika ujumbe kwanza." }, 400);
         const { error: insertError } = await adminDb.from("project_messages").insert({ project_id: project.id, sender_role: "customer", message });
         if (insertError) throw insertError;
+        await notifyAdminDevices(
+          adminDb, url, anonKey, serviceKey,
+          "Ujumbe mpya wa mteja",
+          project.customer_name + " ametuma ujumbe mpya kuhusu " + project.project_code + "."
+        );
       }
       const { error: readError } = await adminDb.from("project_messages")
         .update({ read_at: new Date().toISOString() })
