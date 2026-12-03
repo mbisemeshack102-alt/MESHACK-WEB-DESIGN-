@@ -175,6 +175,48 @@ Deno.serve(async (req) => {
       return json({ success: true, projectCode: project.project_code, customerName: project.customer_name, customerEmail: project.customer_email, accessToken });
     }
 
+    if (action === "admin_delete_project") {
+      const projectId = String(body.projectId || "").trim();
+      if (!/^[0-9a-f-]{36}$/i.test(projectId)) {
+        return json({ error: "Kitambulisho cha mradi si sahihi." }, 400);
+      }
+
+      const { data: project, error: projectError } = await adminDb
+        .from("client_projects")
+        .select("id,project_code")
+        .eq("id", projectId)
+        .maybeSingle();
+      if (projectError) throw projectError;
+      if (!project) return json({ error: "Mradi haujapatikana." }, 404);
+
+      // Remove dependent records first; the project itself is deleted only after these succeed.
+      const { error: messagesError } = await adminDb
+        .from("project_messages")
+        .delete()
+        .eq("project_id", projectId);
+      if (messagesError) throw messagesError;
+
+      const { error: deliveriesError } = await adminDb
+        .from("project_deliveries")
+        .delete()
+        .eq("project_id", projectId);
+      if (deliveriesError) throw deliveriesError;
+
+      const { error: presenceError } = await adminDb
+        .from("project_presence")
+        .delete()
+        .eq("project_id", projectId);
+      if (presenceError) throw presenceError;
+
+      const { error: deleteError } = await adminDb
+        .from("client_projects")
+        .delete()
+        .eq("id", projectId);
+      if (deleteError) throw deleteError;
+
+      return json({ success: true, projectCode: project.project_code });
+    }
+
     if (action === "admin_mark_read") {
       const projectId = String(body.projectId || "");
       if (!projectId) return json({ error: "Chagua mazungumzo kwanza." }, 400);
