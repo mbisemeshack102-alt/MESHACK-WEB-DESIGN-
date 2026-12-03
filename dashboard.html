@@ -34,8 +34,14 @@
 <div class="panel data-panel">
 <h2>Messages <span id="messagesCount">(0)</span></h2>
 <button id="refreshMessages" class="secondary" type="button">Refresh messages</button>
+<input id="messageSearch" type="search" placeholder="Tafuta kwa jina, email au ujumbe...">
 <p id="messagesStatus" role="status">Bado haijapakiwa.</p>
 <div id="messagesData"></div>
+<div id="messageDetails" class="panel" hidden>
+<h2>Ujumbe kamili</h2>
+<pre id="messageDetailsText"></pre>
+<button id="closeMessageDetails" class="secondary" type="button">Funga ujumbe</button>
+</div>
 </div>
 <div class="panel data-panel">
 <h2>Subscribers <span id="subscribersCount">(0)</span></h2>
@@ -69,6 +75,48 @@ function showSession(session){
   loadMessages();loadSubscribers();
  }
 }
+let cachedMessages=[];
+function showMessageDetails(row){
+ document.getElementById('messageDetailsText').textContent=Object.entries(row).map(([key,value])=>key+': '+(value===null?'—':(typeof value==='object'?JSON.stringify(value):String(value)))).join('\\n\\n');
+ document.getElementById('messageDetails').hidden=false;
+}
+function renderMessages(rows){
+ const target=document.getElementById('messagesData');
+ const count=document.getElementById('messagesCount');
+ count.textContent='('+rows.length+')';target.replaceChildren();
+ if(!rows.length){target.textContent='Hakuna ujumbe unaolingana na utafutaji.';return;}
+ const keys=[...new Set(rows.flatMap(row=>Object.keys(row)))];
+ const table=document.createElement('table'),thead=document.createElement('thead'),head=document.createElement('tr');
+ [...keys,'Vitendo'].forEach(key=>{const th=document.createElement('th');th.textContent=key;head.appendChild(th);});
+ thead.appendChild(head);table.appendChild(thead);
+ const tbody=document.createElement('tbody');
+ rows.forEach(row=>{
+  const tr=document.createElement('tr');
+  keys.forEach(key=>{const td=document.createElement('td');const v=row[key];td.textContent=v===null?'—':(typeof v==='object'?JSON.stringify(v):String(v));tr.appendChild(td);});
+  const actions=document.createElement('td');
+  const view=document.createElement('button');view.type='button';view.className='secondary';view.textContent='Soma';view.addEventListener('click',()=>showMessageDetails(row));actions.appendChild(view);
+  const del=document.createElement('button');del.type='button';del.textContent='Futa';del.addEventListener('click',()=>deleteMessage(row));actions.appendChild(del);
+  tr.appendChild(actions);tbody.appendChild(tr);
+ });
+ table.appendChild(tbody);target.appendChild(table);
+}
+async function deleteMessage(row){
+ if(row.id===undefined){document.getElementById('messagesStatus').textContent='Ujumbe huu hauna ID; hauwezi kufutwa.';return;}
+ if(!confirm('Una uhakika unataka kufuta ujumbe huu? Hatua hii haiwezi kurudishwa.'))return;
+ try{
+  const {error}=await client.from('messages').delete().eq('id',row.id);
+  if(error)throw error;
+  document.getElementById('messagesStatus').textContent='Ujumbe umefutwa.';
+  await loadMessages();
+ }catch(error){document.getElementById('messagesStatus').textContent='Kufuta kumeshindikana: '+(error.message||String(error));}
+}
+function filterMessages(){
+ const q=document.getElementById('messageSearch').value.trim().toLowerCase();
+ const filtered=cachedMessages.filter(row=>Object.values(row).some(value=>String(value??'').toLowerCase().includes(q)));
+ renderMessages(filtered);
+}
+document.getElementById('messageSearch').addEventListener('input',filterMessages);
+document.getElementById('closeMessageDetails').addEventListener('click',()=>{document.getElementById('messageDetails').hidden=true;});
 function renderRows(targetId,rows,countId){
  const target=document.getElementById(targetId);
  const count=document.getElementById(countId);
@@ -100,7 +148,8 @@ async function loadTable(tableName,targetId,statusId,countId){
  try{
   const {data,error}=await client.from(tableName).select('*').limit(100);
   if(error)throw error;
-  renderRows(targetId,data||[],countId);
+  if(tableName==='messages'){cachedMessages=data||[];filterMessages();}
+  else renderRows(targetId,data||[],countId);
   message.textContent='Imepakiwa. Inaonyesha hadi rekodi 100.';
  }catch(error){
   document.getElementById(targetId).textContent='';
