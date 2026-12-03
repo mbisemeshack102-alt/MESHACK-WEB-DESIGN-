@@ -138,7 +138,16 @@ Deno.serve(async (req) => {
       return json({ project: safeProject, messages, deliveries: deliveries || [] });
     }
 
-    const authHeader = req.headers.get("Authorization") || "";
+
+    // Public homepage pricing: only active rows are exposed.
+    if (action === "public_prices") {
+      const { data, error } = await adminDb.from("service_prices")
+        .select("id,service_name,description,price,currency,active,sort_order")
+        .eq("active", true).order("sort_order", { ascending: true });
+      if (error) throw error;
+      return json({ prices: data || [] });
+    }
+\n    const authHeader = req.headers.get("Authorization") || "";
     const bearer = authHeader.replace(/^Bearer\s+/i, "");
     if (!bearer) return json({ error: "Ingia kama msimamizi kwanza." }, 401);
     const authClient = createClient(url, anonKey, { global: { headers: { Authorization: "Bearer " + bearer } }, auth: { persistSession: false } });
@@ -147,7 +156,32 @@ Deno.serve(async (req) => {
     const { data: isAdmin, error: adminError } = await authClient.rpc("is_site_admin");
     if (adminError || !isAdmin) return json({ error: "Huruhusiwi kutumia sehemu hii." }, 403);
 
-    if (action === "admin_change_password") {
+
+    if (action === "admin_prices_list") {
+      const { data, error } = await adminDb.from("service_prices")
+        .select("id,service_name,description,price,currency,active,sort_order,updated_at")
+        .order("sort_order", { ascending: true });
+      if (error) throw error;
+      return json({ prices: data || [] });
+    }
+    if (action === "admin_price_save") {
+      const id=String(body.id||"").trim(), service_name=String(body.service_name||"").trim().slice(0,120);
+      const description=String(body.description||"").trim().slice(0,1000), price=Number(body.price);
+      const currency=String(body.currency||"USD").toUpperCase(), active=body.active!==false;
+      const sort_order=Number(body.sort_order)||0;
+      if(service_name.length<2||!Number.isFinite(price)||price<0||price>1000000000) return json({error:"Jina la huduma au bei si sahihi."},400);
+      if(!["USD","TZS"].includes(currency)) return json({error:"Sarafu iwe USD au TZS."},400);
+      const values={service_name,description,price,currency,active,sort_order,updated_at:new Date().toISOString()};
+      const result=id?await adminDb.from("service_prices").update(values).eq("id",id).select().single():await adminDb.from("service_prices").insert(values).select().single();
+      if(result.error) throw result.error;
+      return json({success:true,price:result.data});
+    }
+    if (action === "admin_price_delete") {
+      const id=String(body.id||"").trim(); if(!id)return json({error:"Bei haijachaguliwa."},400);
+      const {error}=await adminDb.from("service_prices").delete().eq("id",id); if(error)throw error;
+      return json({success:true});
+    }
+\n    if (action === "admin_change_password") {
       const newPassword = String(body.newPassword || "");
       if (newPassword.length < 8) return json({ error: "Nenosiri jipya lazima liwe na angalau herufi 8." }, 400);
       const { error: passwordError } = await authClient.auth.updateUser({ password: newPassword });
