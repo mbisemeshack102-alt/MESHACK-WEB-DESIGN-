@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin | MESHACK WEB DESIGN</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#071426;color:#edf4ff;font-family:Arial,sans-serif}main{max-width:760px;margin:30px auto}h1,h2{color:#ff965e}section,.panel{background:#10233b;border:1px solid #203b5a;border-radius:14px;padding:20px;margin:16px 0}input,button{display:block;width:100%;padding:13px;margin:10px 0;border-radius:8px;border:1px solid #36506e;font-size:16px}input{background:#071426;color:#fff}button{background:#ff7a35;color:#071426;font-weight:bold;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.secondary{background:#203b5a;color:white}small{color:#a9bdd5}#app{display:none}#status{overflow-wrap:anywhere}a{color:#ff965e}
+</style>
+</head>
+<body>
+<main>
+<h1>MESHACK WEB DESIGN</h1>
+<p>Private admin dashboard</p>
+<section id="login">
+<h2>Admin sign in</h2>
+<small>Use your admin account from Supabase Authentication.</small>
+<form id="loginForm">
+<input id="email" type="email" placeholder="Admin email" autocomplete="username" required>
+<input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+<button id="signin" type="submit">Sign in</button>
+</form>
+<button id="forgot" class="secondary" type="button">Forgot password?</button>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="recovery" hidden>
+<h2>Set a new password</h2>
+<input id="newPassword" type="password" placeholder="New password (at least 6 characters)" autocomplete="new-password">
+<button id="savePassword" type="button">Update password</button>
+</div>
+</section>
+<section id="app">
+<h2>Dashboard</h2>
+<p id="welcome">Umeingia kama admin.</p>
+<p>Admin login imeunganishwa. Vipengele vingine vitaongezwa baada ya kuthibitisha login inafanya kazi.</p>
+<button id="logout" type="button">Sign out</button>
+</section>
+<p><a href="./">← Back to website</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=>{
+'use strict';
+const SUPABASE_URL='https://oumxwommxwdpykwzqvfy.supabase.co';
+const SUPABASE_KEY='sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx';
+const status=document.getElementById('status');
+const login=document.getElementById('login');
+const app=document.getElementById('app');
+const form=document.getElementById('loginForm');
+const signInButton=document.getElementById('signin');
+let client;
+function showMessage(message){status.textContent=message;}
+function showSession(session){
+ const signedIn=!!session;
+ login.style.display=signedIn?'none':'block';
+ app.style.display=signedIn?'block':'none';
+ if(signedIn)document.getElementById('welcome').textContent='Umeingia kama: '+(session.user.email||'admin');
+}
+async function init(){
+ if(!window.supabase){showMessage('Supabase library haijapakia. Angalia internet kisha refresh.');return;}
+ client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+  auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+ });
+ client.auth.onAuthStateChange((event,session)=>{
+  if(event==='PASSWORD_RECOVERY'){
+   login.style.display='block';app.style.display='none';
+   document.getElementById('recovery').hidden=false;
+   showMessage('Weka nenosiri jipya.');
+  }else showSession(session);
+ });
+ const {data,error}=await client.auth.getSession();
+ if(error)showMessage('Session error: '+error.message);
+ showSession(data?.session||null);
+}
+form.addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(!client){showMessage('Supabase haijaunganishwa. Refresh ukurasa.');return;}
+ const email=document.getElementById('email').value.trim();
+ const password=document.getElementById('password').value;
+ if(!email||!password){showMessage('Weka email na password.');return;}
+ signInButton.disabled=true;showMessage('Signing in...');
+ try{
+  const {data,error}=await client.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  if(!data.session)throw new Error('Login session haikupatikana.');
+  showMessage('Login successful.');
+  showSession(data.session);
+ }catch(error){showMessage('Login failed: '+(error.message||String(error)));}
+ finally{signInButton.disabled=false;}
+});
+document.getElementById('forgot').addEventListener('click',async()=>{
+ if(!client){showMessage('Supabase haijaunganishwa. Refresh ukurasa.');return;}
+ const email=document.getElementById('email').value.trim();
+ if(!email){showMessage('Weka admin email kwanza.');return;}
+ showMessage('Sending password reset email...');
+ try{
+  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  if(error)throw error;
+  showMessage('Reset link imetumwa. Angalia inbox na spam.');
+ }catch(error){showMessage('Reset failed: '+(error.message||String(error)));}
+});
+document.getElementById('savePassword').addEventListener('click',async()=>{
+ const password=document.getElementById('newPassword').value;
+ if(password.length<6){showMessage('Password lazima iwe na angalau herufi 6.');return;}
+ try{
+  const {error}=await client.auth.updateUser({password});
+  if(error)throw error;
+  showMessage('Password updated successfully. Ingia tena kwa password mpya.');
+  document.getElementById('recovery').hidden=true;
+  document.getElementById('password').value='';
+ }catch(error){showMessage('Password update failed: '+(error.message||String(error)));}
+});
+document.getElementById('logout').addEventListener('click',async()=>{
+ try{const {error}=await client.auth.signOut();if(error)throw error;showSession(null);showMessage('Umetoka kwenye admin.');}
+ catch(error){showMessage('Sign out failed: '+(error.message||String(error)));}
+});
+init().catch(error=>showMessage('Initialization failed: '+(error.message||String(error))));
+})();
+</script>
+</body>
+</html>
