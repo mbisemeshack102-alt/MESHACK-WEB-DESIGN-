@@ -112,7 +112,7 @@ Deno.serve(async (req) => {
       if (!code || token.length < 32) return json({ error: "Weka namba ya kazi na siri ya kuifikia." }, 400);
       const { data: project, error } = await adminDb.from("client_projects").select("*").eq("project_code", code).maybeSingle();
       if (error) throw error;
-      if (!project || project.access_token_hash !== await hashToken(token)) return json({ error: "Namba ya kazi au siri si sahihi." }, 403);
+      if (!project || project.deleted_at || project.access_token_hash !== await hashToken(token)) return json({ error: "Namba ya kazi au siri si sahihi." }, 403);
 
       if (action === "customer_message") {
         const message = String(body.message || "").trim().slice(0, 5000);
@@ -147,6 +147,14 @@ Deno.serve(async (req) => {
     const { data: isAdmin, error: adminError } = await authClient.rpc("is_site_admin");
     if (adminError || !isAdmin) return json({ error: "Huruhusiwi kutumia sehemu hii." }, 403);
 
+    if (action === "admin_change_password") {
+      const newPassword = String(body.newPassword || "");
+      if (newPassword.length < 8) return json({ error: "Nenosiri jipya lazima liwe na angalau herufi 8." }, 400);
+      const { error: passwordError } = await authClient.auth.updateUser({ password: newPassword });
+      if (passwordError) return json({ error: passwordError.message || "Imeshindikana kubadilisha nenosiri." }, 400);
+      return json({ success: true, message: "Nenosiri limebadilishwa." });
+    }
+
     if (action === "presence" && body.role === "admin") {
       const {error:ue}=await adminDb.from("project_presence").upsert({participant_key:"admin",project_id:null,participant_role:"admin",is_typing:body.isTyping===true,last_seen:new Date().toISOString()});
       if(ue)throw ue;
@@ -175,52 +183,24 @@ Deno.serve(async (req) => {
       return json({ success: true, projectCode: project.project_code, customerName: project.customer_name, customerEmail: project.customer_email, accessToken });
     }
 
-    if (action === "admin_delete_project") {
+    if (action === "admin_delete" || action === "admin_restore") {
       const projectId = String(body.projectId || "").trim();
-      if (!/^[0-9a-f-]{36}$/i.test(projectId)) {
-        return json({ error: "Kitambulisho cha mradi si sahihi." }, 400);
-      }
-
-      const { data: project, error: projectError } = await adminDb
-        .from("client_projects")
-        .select("id,project_code")
-        .eq("id", projectId)
-        .maybeSingle();
+      if (!/^[0-9a-f-]{36}$/i.test(projectId)) return json({ error: "Kitambulisho cha mradi si sahihi." }, 400);
+      const { data: project, error: projectError } = await adminDb.from("client_projects")
+        .select("id,project_code,deleted_at").eq("id", projectId).maybeSingle();
       if (projectError) throw projectError;
       if (!project) return json({ error: "Mradi haujapatikana." }, 404);
-
-      // Remove dependent records first; the project itself is deleted only after these succeed.
-      const { error: messagesError } = await adminDb
-        .from("project_messages")
-        .delete()
-        .eq("project_id", projectId);
-      if (messagesError) throw messagesError;
-
-      const { error: deliveriesError } = await adminDb
-        .from("project_deliveries")
-        .delete()
-        .eq("project_id", projectId);
-      if (deliveriesError) throw deliveriesError;
-
-      const { error: presenceError } = await adminDb
-        .from("project_presence")
-        .delete()
-        .eq("project_id", projectId);
-      if (presenceError) throw presenceError;
-
-      const { error: deleteError } = await adminDb
-        .from("client_projects")
-        .delete()
-        .eq("id", projectId);
-      if (deleteError) throw deleteError;
-
-      return json({ success: true, projectCode: project.project_code });
+      const deletedAt = action === "admin_delete" ? new Date().toISOString() : null;
+      const { error: updateError } = await adminDb.from("client_projects")
+        .update({ deleted_at: deletedAt, updated_at: new Date().toISOString() }).eq("id", projectId);
+      if (updateError) throw updateError;
+      return json({ success: true, projectCode: project.project_code, deleted: action === "admin_delete" });
     }
 
     if (action === "admin_mark_read") {
       const projectId = String(body.projectId || "");
       if (!projectId) return json({ error: "Chagua mazungumzo kwanza." }, 400);
-      const { data: project, error: projectError } = await adminDb.from("client_projects").select("id").eq("id", projectId).maybeSingle();
+      const { data: project, error: projectError } = await adminDb.from("client_projects").select("id").eq("id", projectId).is("deleted_at", null).maybeSingle();
       if (projectError) throw projectError;
       if (!project) return json({ error: "Kazi haijapatikana." }, 404);
       const { error: readError } = await adminDb.from("project_messages")
@@ -230,8 +210,10 @@ Deno.serve(async (req) => {
       return json({ success: true });
     }
 
-    if (action === "admin_list") {
-      const { data: projects, error: listError } = await adminDb.from("client_projects").select("id,project_code,customer_name,customer_email,service,description,budget,deadline,status,created_at,updated_at").order("created_at", { ascending: false });
+    if (action === "admin_list" || action === "admin_deleted") {
+      let projectsQuery = adminDb.from("client_projects").select("id,project_code,customer_name,customer_email,service,description,budget,deadline,status,created_at,updated_at,deleted_at");
+      projectsQuery = action === "admin_deleted" ? projectsQuery.not("deleted_at", "is", null) : projectsQuery.is("deleted_at", null);
+      const { data: projects, error: listError } = await projectsQuery.order(action === "admin_deleted" ? "deleted_at" : "created_at", { ascending: action === "admin_deleted" });
       if (listError) throw listError;
       const ids = (projects || []).map((p) => p.id);
       let messages: unknown[] = [];
@@ -253,7 +235,7 @@ Deno.serve(async (req) => {
       const notes = String(body.notes || "").trim().slice(0, 4000);
       const validHttp = (v: string) => !v || /^https:\/\//i.test(v);
       if (!projectId || title.length < 2 || !validHttp(previewUrl) || !validHttp(downloadUrl)) return json({ error: "Weka kichwa na link sahihi za HTTPS." }, 400);
-      const { data: project, error: projectError } = await adminDb.from("client_projects").select("id,project_code").eq("id", projectId).maybeSingle();
+      const { data: project, error: projectError } = await adminDb.from("client_projects").select("id,project_code").eq("id", projectId).is("deleted_at", null).maybeSingle();
       if (projectError) throw projectError;
       if (!project) return json({ error: "Kazi haijapatikana." }, 404);
       const { error } = await adminDb.from("project_deliveries").insert({ project_id: projectId, title, preview_url: previewUrl || null, download_url: downloadUrl || null, notes: notes || null });
