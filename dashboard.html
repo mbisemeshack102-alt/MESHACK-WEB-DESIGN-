@@ -72,6 +72,37 @@ const app=document.getElementById('app');
 const form=document.getElementById('loginForm');
 const signInButton=document.getElementById('signin');
 let client;
+let presenceTimer=null;
+let presenceBusy=false;
+let customerPresence=new Map();
+function updateCustomerPresence(){
+ document.querySelectorAll('[data-customer-presence]').forEach(node=>{
+  const info=customerPresence.get(node.dataset.customerPresence);
+  if(!info){node.textContent='Mteja: Hali haijulikani';node.style.color='#a9bdd5';return;}
+  node.textContent=info.online?'● Mteja yuko ONLINE'+(info.typing?' · Anaandika...':''):'○ Mteja yuko OFFLINE';
+  node.style.color=info.online?'#6ee7a8':'#a9bdd5';
+ });
+}
+async function refreshPresence(){
+ if(presenceBusy||!client||app.style.display==='none')return;
+ presenceBusy=true;
+ try{
+  const data=await projectApi({action:'presence',role:'admin',isTyping:false});
+  customerPresence=new Map((data.customers||[]).map(item=>[String(item.projectId),item]));
+  updateCustomerPresence();
+ }catch(error){
+  // Presence is optional; never interrupt login, messages, or project controls.
+ }finally{presenceBusy=false;}
+}
+function startPresence(){
+ if(presenceTimer)clearInterval(presenceTimer);
+ refreshPresence();
+ presenceTimer=setInterval(refreshPresence,15000);
+}
+function stopPresence(){
+ if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null;}
+ customerPresence.clear();
+}
 function showMessage(message){status.textContent=message;}
 function showSession(session){
  const signedIn=!!session;
@@ -79,7 +110,11 @@ function showSession(session){
  app.style.display=signedIn?'block':'none';
  if(signedIn){
   document.getElementById('welcome').textContent='Umeingia kama: '+(session.user.email||'admin');
+  startPresence();
   loadMessages();loadSubscribers();loadProjects();
+ }else{
+  stopPresence();
+ }
  }
 }
 let cachedMessages=[];
@@ -200,6 +235,7 @@ async function loadProjects(){
    const title=document.createElement('h3');title.textContent=project.project_code+' · '+project.service;card.appendChild(title);
    const info=document.createElement('p');info.textContent=project.customer_name+' | '+project.customer_email+' | '+new Date(project.created_at).toLocaleString();card.appendChild(info);
    const desc=document.createElement('p');desc.textContent=project.description;card.appendChild(desc);
+   const presenceLine=document.createElement('p');presenceLine.dataset.customerPresence=String(project.id);presenceLine.textContent='Mteja: Hali haijulikani';presenceLine.style.cssText='font-weight:bold;margin:8px 0';card.appendChild(presenceLine);
    const statusLine=document.createElement('p');statusLine.textContent='Hali: '+(projectStatusNames[project.status]||project.status);card.appendChild(statusLine);
    const statusSelect=document.createElement('select');
    Object.entries(projectStatusNames).forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;statusSelect.appendChild(option);});
@@ -223,6 +259,7 @@ async function loadProjects(){
    card.append(titleField.wrap,previewField.wrap,downloadField.wrap,notesField.wrap,deliveryBtn);
    target.appendChild(card);
   });
+  updateCustomerPresence();
   out.textContent='Miradi imepakiwa. '+projects.length+' imepatikana.';
  }catch(error){target.textContent='';out.textContent='Imeshindikana kupakia miradi: '+error.message;}
  finally{btn.disabled=false;}
@@ -286,6 +323,7 @@ document.getElementById('savePassword').addEventListener('click',async()=>{
  }catch(error){showMessage('Password update failed: '+(error.message||String(error)));}
 });
 document.getElementById('logout').addEventListener('click',async()=>{
+ stopPresence();
  try{const {error}=await client.auth.signOut();if(error)throw error;showSession(null);showMessage('Umetoka kwenye admin.');}
  catch(error){showMessage('Sign out failed: '+(error.message||String(error)));}
 });
