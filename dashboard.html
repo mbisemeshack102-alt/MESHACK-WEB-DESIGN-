@@ -77,7 +77,7 @@ function showSession(session){
 }
 let cachedMessages=[];
 function showMessageDetails(row){
- document.getElementById('messageDetailsText').textContent=Object.entries(row).map(([key,value])=>key+': '+(value===null?'—':(typeof value==='object'?JSON.stringify(value):String(value)))).join('\\n\\n');
+ document.getElementById('messageDetailsText').textContent=Object.entries(row).map(([key,value])=>key+': '+(value===null?'—':(typeof value==='object'?JSON.stringify(value):String(value)))).join('\n\n');
  document.getElementById('messageDetails').hidden=false;
 }
 function renderMessages(rows){
