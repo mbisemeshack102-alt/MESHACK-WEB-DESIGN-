@@ -55,6 +55,18 @@
 <button id="refreshProjects" class="secondary" type="button">Refresh projects</button>
 <p id="projectsStatus" role="status">Bado haijapakiwa.</p>
 <div id="projectsData"></div>
+<hr style="border-color:#36506e;margin:20px 0">
+<h3>Miradi iliyofutwa / Deleted projects <span id="deletedProjectsCount">(0)</span></h3>
+<button id="refreshDeletedProjects" class="secondary" type="button">Angalia miradi iliyofutwa</button>
+<p id="deletedProjectsStatus" role="status">Bado haijapakiwa.</p>
+<div id="deletedProjectsData"></div>
+</div>
+<div class="panel" id="changePasswordPanel">
+<h2>Badili nenosiri la Admin</h2>
+<input id="adminNewPassword" type="password" autocomplete="new-password" placeholder="Nenosiri jipya (angalau herufi 8)">
+<input id="adminConfirmPassword" type="password" autocomplete="new-password" placeholder="Rudia nenosiri jipya">
+<button id="changeAdminPassword" type="button">Hifadhi nenosiri jipya</button>
+<p id="passwordChangeStatus" role="status" aria-live="polite"></p>
 </div>
 <div class="panel" id="bannerPanel">
 <h2>Banner Management / Badili Picha ya Banner</h2>
@@ -120,7 +132,7 @@ function showSession(session){
  if(signedIn){
   document.getElementById('welcome').textContent='Umeingia kama: '+(session.user.email||'admin');
   startPresence();
-  loadMessages();loadSubscribers();loadProjects();
+  loadMessages();loadSubscribers();loadProjects();loadDeletedProjects();
  }else{
   stopPresence();
  }
@@ -274,16 +286,16 @@ async function loadProjects(){
    const deleteProjectBtn=document.createElement('button');
    deleteProjectBtn.type='button';
    deleteProjectBtn.className='danger';
-   deleteProjectBtn.textContent='Futa mradi';
+   deleteProjectBtn.textContent='Futa (hamisha kwenye Deleted)';
    deleteProjectBtn.addEventListener('click',async()=>{
-    const confirmed=confirm('UNATAKA KUFUTA MRADI '+project.project_code+'? Ujumbe na taarifa zake zinazohusiana zitafutwa pia. Hatua hii haiwezi kurudishwa.');
+    const confirmed=confirm('Unataka kuhamisha mradi '+project.project_code+' kwenda kwenye Miradi iliyofutwa? Unaweza kuurejesha baadaye.');
     if(!confirmed)return;
     deleteProjectBtn.disabled=true;
     out.textContent='Inafuta mradi '+project.project_code+'...';
     try{
-     await projectApi({action:'admin_delete_project',projectId:project.id});
-     out.textContent='Mradi '+project.project_code+' umefutwa pamoja na mazungumzo yake.';
-     await loadProjects();
+     await projectApi({action:'admin_delete',projectId:project.id});
+     out.textContent='Mradi '+project.project_code+' umehamishwa kwenye Miradi iliyofutwa.';
+     await loadProjects();await loadDeletedProjects();
     }catch(e){
      out.textContent='Mradi haukufutwa: '+e.message;
      deleteProjectBtn.disabled=false;
@@ -317,6 +329,34 @@ async function loadProjects(){
   updateCustomerPresence();
   out.textContent='Miradi imepakiwa. '+projects.length+' imepatikana.';
  }catch(error){target.textContent='';out.textContent='Imeshindikana kupakia miradi: '+error.message;}
+ finally{btn.disabled=false;}
+}
+
+
+async function loadDeletedProjects(){
+ const out=document.getElementById('deletedProjectsStatus'),target=document.getElementById('deletedProjectsData'),count=document.getElementById('deletedProjectsCount'),btn=document.getElementById('refreshDeletedProjects');
+ btn.disabled=true;out.textContent='Inapakia miradi iliyofutwa...';
+ try{
+  const data=await projectApi({action:'admin_deleted'}),projects=data.projects||[];
+  count.textContent='('+projects.length+')';target.replaceChildren();
+  if(!projects.length){target.textContent='Hakuna miradi iliyofutwa.';out.textContent='Imepakiwa.';return;}
+  projects.forEach(project=>{
+   const card=document.createElement('section');card.className='panel';
+   const title=document.createElement('h3');title.textContent=project.project_code+' · '+project.service;card.appendChild(title);
+   const info=document.createElement('p');info.textContent=project.customer_name+' | '+project.customer_email+' | '+new Date(project.created_at).toLocaleString();card.appendChild(info);
+   const desc=document.createElement('p');desc.textContent=project.description;card.appendChild(desc);
+   const deleted=document.createElement('small');deleted.textContent='Ilifutwa: '+(project.deleted_at?new Date(project.deleted_at).toLocaleString():'—');card.appendChild(deleted);
+   const restore=document.createElement('button');restore.type='button';restore.className='secondary';restore.textContent='Rejesha mradi';
+   restore.addEventListener('click',async()=>{
+    if(!confirm('Urejeshe mradi '+project.project_code+'?'))return;
+    restore.disabled=true;
+    try{await projectApi({action:'admin_restore',projectId:project.id});out.textContent='Mradi '+project.project_code+' umerejeshwa.';await loadDeletedProjects();await loadProjects();}
+    catch(error){out.textContent='Imeshindikana kurejesha: '+error.message;restore.disabled=false;}
+   });
+   card.appendChild(restore);target.appendChild(card);
+  });
+  out.textContent='Imepakiwa. Miradi '+projects.length+' imepatikana.';
+ }catch(error){target.textContent='';out.textContent='Imeshindikana kupakia miradi iliyofutwa: '+error.message;}
  finally{btn.disabled=false;}
 }
 
@@ -363,6 +403,17 @@ document.getElementById('uploadBanner').addEventListener('click',async()=>{
 });
 
 document.getElementById('refreshProjects').addEventListener('click',loadProjects);
+document.getElementById('refreshDeletedProjects').addEventListener('click',loadDeletedProjects);
+document.getElementById('changeAdminPassword').addEventListener('click',async()=>{
+ const first=document.getElementById('adminNewPassword').value,second=document.getElementById('adminConfirmPassword').value;
+ const out=document.getElementById('passwordChangeStatus'),button=document.getElementById('changeAdminPassword');
+ if(first.length<8){out.textContent='Nenosiri liwe na angalau herufi 8.';return;}
+ if(first!==second){out.textContent='Nenosiri mbili hazifanani.';return;}
+ button.disabled=true;out.textContent='Inabadilisha nenosiri...';
+ try{await projectApi({action:'admin_change_password',newPassword:first});document.getElementById('adminNewPassword').value='';document.getElementById('adminConfirmPassword').value='';out.textContent='Nenosiri limebadilishwa kikamilifu.';}
+ catch(error){out.textContent='Imeshindikana kubadilisha nenosiri: '+error.message;}
+ finally{button.disabled=false;}
+});
 
 document.getElementById('refreshMessages').addEventListener('click',loadMessages);
 document.getElementById('refreshSubscribers').addEventListener('click',loadSubscribers);
