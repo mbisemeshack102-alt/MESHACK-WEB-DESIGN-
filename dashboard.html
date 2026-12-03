@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin | MESHACK WEB DESIGN</title>
 <style>
-*{box-sizing:border-box}body{margin:0;padding:20px;background:#071426;color:#edf4ff;font-family:Arial,sans-serif}main{max-width:760px;margin:30px auto}h1,h2{color:#ff965e}section,.panel{background:#10233b;border:1px solid #203b5a;border-radius:14px;padding:20px;margin:16px 0}input,button{display:block;width:100%;padding:13px;margin:10px 0;border-radius:8px;border:1px solid #36506e;font-size:16px}input{background:#071426;color:#fff}button{background:#ff7a35;color:#071426;font-weight:bold;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.secondary{background:#203b5a;color:white}small{color:#a9bdd5}#app{display:none}#status{overflow-wrap:anywhere}a{color:#ff965e}.data-panel{overflow-x:auto}.data-panel table{width:100%;border-collapse:collapse;font-size:14px}.data-panel th,.data-panel td{padding:9px;border-bottom:1px solid #36506e;text-align:left;vertical-align:top;overflow-wrap:anywhere}.data-panel th{color:#ffb18a}.data-panel .secondary{max-width:180px}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#071426;color:#edf4ff;font-family:Arial,sans-serif}main{max-width:760px;margin:30px auto}h1,h2{color:#ff965e}section,.panel{background:#10233b;border:1px solid #203b5a;border-radius:14px;padding:20px;margin:16px 0}input,button{display:block;width:100%;padding:13px;margin:10px 0;border-radius:8px;border:1px solid #36506e;font-size:16px}input{background:#071426;color:#fff}button{background:#ff7a35;color:#071426;font-weight:bold;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.secondary{background:#203b5a;color:white}small{color:#a9bdd5}#app{display:none}#status{overflow-wrap:anywhere}a{color:#ff965e}.data-panel{overflow-x:auto}.data-panel table{width:100%;border-collapse:collapse;font-size:14px}.data-panel th,.data-panel td{padding:9px;border-bottom:1px solid #36506e;text-align:left;vertical-align:top;overflow-wrap:anywhere}.data-panel th{color:#ffb18a}.data-panel .secondary{max-width:180px}.danger{background:#7f1d1d;color:#fff;border:1px solid #ef4444}pre{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -270,6 +270,26 @@ async function loadProjects(){
     finally{resetAccessBtn.disabled=false;}
    });
    card.appendChild(resetAccessBtn);
+
+   const deleteProjectBtn=document.createElement('button');
+   deleteProjectBtn.type='button';
+   deleteProjectBtn.className='danger';
+   deleteProjectBtn.textContent='Futa mradi';
+   deleteProjectBtn.addEventListener('click',async()=>{
+    const confirmed=confirm('UNATAKA KUFUTA MRADI '+project.project_code+'? Ujumbe na taarifa zake zinazohusiana zitafutwa pia. Hatua hii haiwezi kurudishwa.');
+    if(!confirmed)return;
+    deleteProjectBtn.disabled=true;
+    out.textContent='Inafuta mradi '+project.project_code+'...';
+    try{
+     await projectApi({action:'admin_delete_project',projectId:project.id});
+     out.textContent='Mradi '+project.project_code+' umefutwa pamoja na mazungumzo yake.';
+     await loadProjects();
+    }catch(e){
+     out.textContent='Mradi haukufutwa: '+e.message;
+     deleteProjectBtn.disabled=false;
+    }
+   });
+   card.appendChild(deleteProjectBtn);
 
    const statusLine=document.createElement('p');statusLine.textContent='Hali: '+(projectStatusNames[project.status]||project.status);card.appendChild(statusLine);
    const statusSelect=document.createElement('select');
