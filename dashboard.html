@@ -244,6 +244,33 @@ async function loadProjects(){
    const info=document.createElement('p');info.textContent=project.customer_name+' | '+project.customer_email+' | '+new Date(project.created_at).toLocaleString();card.appendChild(info);
    const desc=document.createElement('p');desc.textContent=project.description;card.appendChild(desc);
    const presenceLine=document.createElement('p');presenceLine.dataset.customerPresence=String(project.id);presenceLine.textContent='Mteja: Hali haijulikani';presenceLine.style.cssText='font-weight:bold;margin:8px 0';card.appendChild(presenceLine);
+
+   const resetAccessBtn=document.createElement('button');
+   resetAccessBtn.type='button';resetAccessBtn.className='secondary';
+   resetAccessBtn.textContent='Tengeneza siri mpya ya mteja';
+   resetAccessBtn.addEventListener('click',async()=>{
+    if(!confirm('Unataka kutengeneza siri mpya kwa '+project.project_code+'? Siri ya zamani itaacha kufanya kazi. Miradi na ujumbe havitafutwa.'))return;
+    resetAccessBtn.disabled=true;out.textContent='Inatengeneza siri mpya...';
+    try{
+     const result=await projectApi({action:'admin_reset_access',projectId:project.id});
+     const secretBox=document.createElement('div');secretBox.className='panel';
+     const heading=document.createElement('strong');heading.textContent='Siri mpya ya mteja — '+result.projectCode;secretBox.appendChild(heading);
+     const details=document.createElement('p');details.textContent='Mteja: '+result.customerName+' ('+result.customerEmail+')';secretBox.appendChild(details);
+     const code=document.createElement('pre');code.textContent='Project ID: '+result.projectCode+'\nSiri mpya: '+result.accessToken;secretBox.appendChild(code);
+     const copyBtn=document.createElement('button');copyBtn.type='button';copyBtn.className='secondary';copyBtn.textContent='Copy Project ID + Siri';
+     copyBtn.addEventListener('click',async()=>{
+      const textToCopy='Project ID: '+result.projectCode+'\nSiri mpya: '+result.accessToken;
+      try{await navigator.clipboard.writeText(textToCopy);copyBtn.textContent='Imenakiliwa';}
+      catch(e){out.textContent='Copy haikufanikiwa. Nakili maandishi yanayoonekana hapo juu.';}
+     });
+     secretBox.appendChild(copyBtn);
+     card.insertBefore(secretBox,card.children[2]||null);
+     out.textContent='Siri mpya imetengenezwa. Ihifadhi na umtumie mteja; itapatikana hapa mara hii tu.';
+    }catch(e){out.textContent='Imeshindikana kutengeneza siri mpya: '+e.message;}
+    finally{resetAccessBtn.disabled=false;}
+   });
+   card.appendChild(resetAccessBtn);
+
    const statusLine=document.createElement('p');statusLine.textContent='Hali: '+(projectStatusNames[project.status]||project.status);card.appendChild(statusLine);
    const statusSelect=document.createElement('select');
    Object.entries(projectStatusNames).forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;statusSelect.appendChild(option);});
