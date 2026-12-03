@@ -49,6 +49,13 @@
 <p id="subscribersStatus" role="status">Bado haijapakiwa.</p>
 <div id="subscribersData"></div>
 </div>
+<div class="panel data-panel" id="projectsPanel">
+<h2>Submit Work / Miradi ya Wateja <span id="projectsCount">(0)</span></h2>
+<p class="muted">Ona maombi mapya, badili hali, jibu wateja na tuma link za kazi zilizokamilika.</p>
+<button id="refreshProjects" class="secondary" type="button">Refresh projects</button>
+<p id="projectsStatus" role="status">Bado haijapakiwa.</p>
+<div id="projectsData"></div>
+</div>
 <button id="logout" type="button">Sign out</button>
 </section>
 <p><a href="./">← Back to website</a></p>
@@ -72,7 +79,7 @@ function showSession(session){
  app.style.display=signedIn?'block':'none';
  if(signedIn){
   document.getElementById('welcome').textContent='Umeingia kama: '+(session.user.email||'admin');
-  loadMessages();loadSubscribers();
+  loadMessages();loadSubscribers();loadProjects();
  }
 }
 let cachedMessages=[];
@@ -159,6 +166,69 @@ async function loadTable(tableName,targetId,statusId,countId){
 }
 function loadMessages(){if(client)return loadTable('messages','messagesData','messagesStatus','messagesCount');}
 function loadSubscribers(){if(client)return loadTable('subscribers','subscribersData','subscribersStatus','subscribersCount');}
+
+const projectStatusNames={new:'Imepokelewa',reviewing:'Inakaguliwa',accepted:'Imekubaliwa',in_progress:'Inaendelea',review_requested:'Marekebisho yameombwa',delivered:'Imewasilishwa',completed:'Imekamilika',declined:'Imekataliwa'};
+async function projectApi(payload){
+ const {data:{session}}=await client.auth.getSession();
+ if(!session)throw new Error('Session imeisha. Ingia tena.');
+ const response=await fetch(SUPABASE_URL+'/functions/v1/project-portal',{
+  method:'POST',
+  headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},
+  body:JSON.stringify(payload)
+ });
+ const result=await response.json().catch(()=>({error:'Server haikurudisha majibu.'}));
+ if(!response.ok)throw new Error(result.error||'Ombi halikufanikiwa.');
+ return result;
+}
+function makeField(labelText,placeholder,value=''){
+ const wrap=document.createElement('label');wrap.style.display='block';wrap.style.margin='10px 0';
+ wrap.textContent=labelText;
+ const input=document.createElement('input');input.placeholder=placeholder;input.value=value;wrap.appendChild(input);
+ return {wrap,input};
+}
+async function loadProjects(){
+ const out=document.getElementById('projectsStatus'),target=document.getElementById('projectsData'),btn=document.getElementById('refreshProjects');
+ btn.disabled=true;out.textContent='Inapakia miradi...';
+ try{
+  const data=await projectApi({action:'admin_list'});
+  const projects=data.projects||[];
+  document.getElementById('projectsCount').textContent='('+projects.length+')';
+  target.replaceChildren();
+  if(!projects.length){target.textContent='Bado hakuna kazi zilizowasilishwa.';out.textContent='Imepakiwa.';return;}
+  projects.forEach(project=>{
+   const card=document.createElement('section');card.className='panel';
+   const title=document.createElement('h3');title.textContent=project.project_code+' · '+project.service;card.appendChild(title);
+   const info=document.createElement('p');info.textContent=project.customer_name+' | '+project.customer_email+' | '+new Date(project.created_at).toLocaleString();card.appendChild(info);
+   const desc=document.createElement('p');desc.textContent=project.description;card.appendChild(desc);
+   const statusLine=document.createElement('p');statusLine.textContent='Hali: '+(projectStatusNames[project.status]||project.status);card.appendChild(statusLine);
+   const statusSelect=document.createElement('select');
+   Object.entries(projectStatusNames).forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;statusSelect.appendChild(option);});
+   statusSelect.value=project.status;
+   const statusButton=document.createElement('button');statusButton.type='button';statusButton.className='secondary';statusButton.textContent='Hifadhi hali';
+   statusButton.addEventListener('click',async()=>{statusButton.disabled=true;try{await projectApi({action:'admin_status',projectId:project.id,status:statusSelect.value});out.textContent='Hali ya '+project.project_code+' imesasishwa.';await loadProjects();}catch(e){out.textContent='Imeshindikana kubadili hali: '+e.message;}finally{statusButton.disabled=false;}});
+   card.append('Badili hali:',statusSelect,statusButton);
+   const threadTitle=document.createElement('h4');threadTitle.textContent='Mazungumzo';card.appendChild(threadTitle);
+   (data.messages||[]).filter(m=>m.project_id===project.id).forEach(m=>{const p=document.createElement('p');p.className='message';p.style.cssText='padding:9px;margin:6px 0;background:#071426;border-radius:7px';p.textContent=(m.sender_role==='admin'?'Admin: ':'Mteja: ')+m.message;card.appendChild(p);});
+   const reply=makeField('Jibu mteja','Andika ujumbe...');
+   const replyBtn=document.createElement('button');replyBtn.type='button';replyBtn.className='secondary';replyBtn.textContent='Tuma jibu';
+   replyBtn.addEventListener('click',async()=>{if(!reply.input.value.trim()){out.textContent='Andika jibu kwanza.';return;}replyBtn.disabled=true;try{await projectApi({action:'admin_message',projectId:project.id,message:reply.input.value.trim()});out.textContent='Jibu limetumwa.';await loadProjects();}catch(e){out.textContent='Jibu halikutumwa: '+e.message;}finally{replyBtn.disabled=false;}});
+   card.append(reply.wrap,replyBtn);
+   const deliveryTitle=document.createElement('h4');deliveryTitle.textContent='Tuma kazi kwa mteja';card.appendChild(deliveryTitle);
+   const titleField=makeField('Jina la delivery','Mfano: Website final version');
+   const previewField=makeField('Live preview URL (hiari)','https://...');
+   const downloadField=makeField('Download link (hiari)','https://...');
+   const notesField=makeField('Maelezo (hiari)','Maelezo ya kazi...');
+   const deliveryBtn=document.createElement('button');deliveryBtn.type='button';deliveryBtn.textContent='Publish delivery';
+   deliveryBtn.addEventListener('click',async()=>{if(titleField.input.value.trim().length<2){out.textContent='Weka jina la delivery.';return;}deliveryBtn.disabled=true;try{await projectApi({action:'admin_delivery',projectId:project.id,title:titleField.input.value.trim(),previewUrl:previewField.input.value.trim(),downloadUrl:downloadField.input.value.trim(),notes:notesField.input.value.trim()});out.textContent='Delivery imetumwa kwa '+project.project_code+'.';await loadProjects();}catch(e){out.textContent='Delivery haikutumwa: '+e.message;}finally{deliveryBtn.disabled=false;}});
+   card.append(titleField.wrap,previewField.wrap,downloadField.wrap,notesField.wrap,deliveryBtn);
+   target.appendChild(card);
+  });
+  out.textContent='Miradi imepakiwa. '+projects.length+' imepatikana.';
+ }catch(error){target.textContent='';out.textContent='Imeshindikana kupakia miradi: '+error.message;}
+ finally{btn.disabled=false;}
+}
+document.getElementById('refreshProjects').addEventListener('click',loadProjects);
+
 document.getElementById('refreshMessages').addEventListener('click',loadMessages);
 document.getElementById('refreshSubscribers').addEventListener('click',loadSubscribers);
 async function init(){
