@@ -189,4 +189,30 @@ document.getElementById('contactForm').addEventListener('submit',async function(
  observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+
+<script>
+(async()=>{
+ const SUPABASE_URL='https://oumxwommxwdpykwzqvfy.supabase.co';
+ const SUPABASE_KEY='sb_publishable_NJ5jYXASMqtDOhpZxgUBBg_57V2ycZx';
+ try{
+  const response=await fetch(SUPABASE_URL+'/functions/v1/project-portal',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'public_prices'})});
+  if(!response.ok)return;
+  const data=await response.json(),grid=document.querySelector('#pricing .cards');
+  if(!grid||!Array.isArray(data.prices))return;
+  const icons=['🚀','🏢','👤','🗄️','📊','🛠️','💻','✨'];
+  grid.replaceChildren();
+  data.prices.forEach((p,index)=>{
+   const card=document.createElement('article');card.className='card';
+   const emoji=document.createElement('div');emoji.className='emoji';emoji.textContent=icons[index%icons.length];
+   const title=document.createElement('h3');title.textContent=p.service_name;
+   const price=document.createElement('p');price.style.cssText='font-size:24px;color:#ff965e;font-weight:bold';
+   const value=document.createElement('span');
+   value.textContent=Number(p.price)===0?'Price by agreement':(p.currency==='TZS'?'From TSh '+Number(p.price).toLocaleString('en-US'):'From </html>+Number(p.price).toLocaleString('en-US'));
+   price.appendChild(value);
+   const description=document.createElement('p');description.className='package-description';description.textContent=p.description||'';
+   card.append(emoji,title,price,description);grid.appendChild(card);
+  });
+ }catch(error){console.warn('Could not load live pricing',error);}
+})();
+</script>
 </body></html>
