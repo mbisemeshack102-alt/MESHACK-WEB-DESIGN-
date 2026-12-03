@@ -155,6 +155,26 @@ Deno.serve(async (req) => {
       const now=Date.now();
       return json({customers:(customers||[]).map(x=>({projectId:x.project_id,online:now-new Date(x.last_seen).getTime()<45000,typing:now-new Date(x.last_seen).getTime()<45000&&!!x.is_typing,lastSeen:x.last_seen}))});
     }
+
+    if (action === "admin_reset_access") {
+      const projectId = String(body.projectId || "").trim();
+      if (!/^[0-9a-f-]{36}$/i.test(projectId)) return json({ error: "Kitambulisho cha mradi si sahihi." }, 400);
+      const { data: project, error: projectError } = await adminDb
+        .from("client_projects")
+        .select("id,project_code,customer_name,customer_email")
+        .eq("id", projectId)
+        .maybeSingle();
+      if (projectError) throw projectError;
+      if (!project) return json({ error: "Mradi haujapatikana." }, 404);
+      const accessToken = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
+      const { error: updateError } = await adminDb
+        .from("client_projects")
+        .update({ access_token_hash: await hashToken(accessToken), updated_at: new Date().toISOString() })
+        .eq("id", projectId);
+      if (updateError) throw updateError;
+      return json({ success: true, projectCode: project.project_code, customerName: project.customer_name, customerEmail: project.customer_email, accessToken });
+    }
+
     if (action === "admin_mark_read") {
       const projectId = String(body.projectId || "");
       if (!projectId) return json({ error: "Chagua mazungumzo kwanza." }, 400);
