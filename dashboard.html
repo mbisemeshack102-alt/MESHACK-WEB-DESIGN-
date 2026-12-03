@@ -61,6 +61,14 @@
 <p id="deletedProjectsStatus" role="status">Bado haijapakiwa.</p>
 <div id="deletedProjectsData"></div>
 </div>
+<div class="panel data-panel" id="pricesPanel">
+<h2>Website Pricing / Bei za Huduma</h2>
+<p>Badili, ongeza au futa bei. Mabadiliko yataonekana kwenye homepage.</p>
+<div id="pricesEditor"></div>
+<button id="addPrice" type="button">+ Ongeza huduma</button>
+<button id="refreshPrices" class="secondary" type="button">Refresh prices</button>
+<p id="pricesStatus" role="status" aria-live="polite"></p>
+</div>
 <div class="panel" id="changePasswordPanel">
 <h2>Badili nenosiri la Admin</h2>
 <input id="adminNewPassword" type="password" autocomplete="new-password" placeholder="Nenosiri jipya (angalau herufi 8)">
@@ -132,7 +140,7 @@ function showSession(session){
  if(signedIn){
   document.getElementById('welcome').textContent='Umeingia kama: '+(session.user.email||'admin');
   startPresence();
-  loadMessages();loadSubscribers();loadProjects();loadDeletedProjects();
+  loadMessages();loadSubscribers();loadProjects();loadDeletedProjects();loadPrices();
  }else{
   stopPresence();
  }
@@ -219,6 +227,44 @@ async function loadTable(tableName,targetId,statusId,countId){
   message.textContent='Imeshindikana kupakia '+tableName+': '+(error.message||String(error));
  }finally{button.disabled=false;}
 }
+
+async function loadPrices(){
+ const out=document.getElementById('pricesStatus'),target=document.getElementById('pricesEditor'),btn=document.getElementById('refreshPrices');
+ if(!out||!target)return;
+ btn.disabled=true;out.textContent='Inapakia bei...';
+ try{
+  const data=await projectApi({action:'admin_prices_list'});
+  target.replaceChildren();
+  (data.prices||[]).forEach(price=>target.appendChild(priceEditor(price)));
+  out.textContent='Bei '+(data.prices||[]).length+' zimepakiwa.';
+ }catch(e){out.textContent='Imeshindikana kupakia bei: '+e.message;}
+ finally{btn.disabled=false;}
+}
+function priceEditor(price={}){
+ const card=document.createElement('section');card.className='panel';
+ const name=makeField('Jina la huduma','Mfano: Landing Page',price.service_name||'');
+ const desc=makeField('Maelezo','Eleza huduma',price.description||'');
+ const amount=makeField('Bei (weka 0 kwa bei ya makubaliano)','0',String(price.price??0));
+ amount.input.type='number';amount.input.min='0';amount.input.step='0.01';
+ const currency=document.createElement('select');currency.style.cssText='width:100%;padding:12px;margin:8px 0;background:#071426;color:white;border:1px solid #36506e;border-radius:8px';
+ [['USD','USD ($)'],['TZS','TSh (TZS)']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;currency.appendChild(o);});
+ currency.value=price.currency||'USD';
+ const active=document.createElement('input');active.type='checkbox';active.checked=price.active!==false;active.style.width='auto';
+ const activeLabel=document.createElement('label');activeLabel.textContent=' Onyesha kwenye homepage';activeLabel.prepend(active);
+ const order=makeField('Mpangilio','1',String(price.sort_order??0));order.input.type='number';
+ const save=document.createElement('button');save.type='button';save.textContent='Hifadhi bei';
+ save.addEventListener('click',async()=>{save.disabled=true;try{
+  await projectApi({action:'admin_price_save',id:price.id||'',service_name:name.input.value,description:desc.input.value,price:amount.input.value,currency:currency.value,active:active.checked,sort_order:order.input.value});
+  document.getElementById('pricesStatus').textContent='Bei imehifadhiwa.';await loadPrices();
+ }catch(e){document.getElementById('pricesStatus').textContent='Kushindwa kuhifadhi: '+e.message;}finally{save.disabled=false;}});
+ const del=document.createElement('button');del.type='button';del.className='danger';del.textContent='Futa huduma';
+ del.addEventListener('click',async()=>{if(!price.id){card.remove();return;}if(!confirm('Una uhakika unafuta huduma hii?'))return;del.disabled=true;try{await projectApi({action:'admin_price_delete',id:price.id});await loadPrices();}catch(e){document.getElementById('pricesStatus').textContent='Kushindwa kufuta: '+e.message;del.disabled=false;}});
+ card.append(name.wrap,desc.wrap,amount.wrap,currency,activeLabel,order.wrap,save,del);
+ return card;
+}
+document.getElementById('refreshPrices')?.addEventListener('click',loadPrices);
+document.getElementById('addPrice')?.addEventListener('click',()=>document.getElementById('pricesEditor').appendChild(priceEditor()));
+
 function loadMessages(){if(client)return loadTable('messages','messagesData','messagesStatus','messagesCount');}
 function loadSubscribers(){if(client)return loadTable('subscribers','subscribersData','subscribersStatus','subscribersCount');}
 
