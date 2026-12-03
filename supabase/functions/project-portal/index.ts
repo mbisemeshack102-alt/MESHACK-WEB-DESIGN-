@@ -178,9 +178,11 @@ Deno.serve(async (req) => {
         if (msgError) throw msgError;
         messages = data || [];
       }
+      const {data:deliveries,error:deliveryError}=await adminDb.from("project_deliveries").select("id,project_id,title,preview_url,download_url,notes,created_at").in("project_id",ids.length?ids:["00000000-0000-0000-0000-000000000000"]).order("created_at",{ascending:false});
+      if(deliveryError)throw deliveryError;
       const {data:presence,error:presenceError}=await adminDb.from("project_presence").select("project_id,is_typing,last_seen").eq("participant_role","customer");
       if(presenceError)throw presenceError;
-      return json({ projects: projects || [], messages, presence: presence || [] });
+      return json({ projects: projects || [], messages, deliveries: deliveries || [], presence: presence || [] });
     }
 
     if (action === "admin_delivery") {
@@ -196,7 +198,8 @@ Deno.serve(async (req) => {
       if (!project) return json({ error: "Kazi haijapatikana." }, 404);
       const { error } = await adminDb.from("project_deliveries").insert({ project_id: projectId, title, preview_url: previewUrl || null, download_url: downloadUrl || null, notes: notes || null });
       if (error) throw error;
-      await adminDb.from("client_projects").update({ status: "delivered", updated_at: new Date().toISOString() }).eq("id", projectId);
+      const { error: statusUpdateError } = await adminDb.from("client_projects").update({ status: "delivered", updated_at: new Date().toISOString() }).eq("id", projectId);
+      if (statusUpdateError) throw statusUpdateError;
       await notifyAdminDevices(adminDb, url, anonKey, serviceKey, "Kazi imewasilishwa", "Delivery mpya imeongezwa kwa " + project.project_code + ".");
       return json({ success: true });
     }
