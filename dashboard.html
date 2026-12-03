@@ -219,7 +219,7 @@ async function loadProjects(){
    const downloadField=makeField('Download link (hiari)','https://...');
    const notesField=makeField('Maelezo (hiari)','Maelezo ya kazi...');
    const deliveryBtn=document.createElement('button');deliveryBtn.type='button';deliveryBtn.textContent='Publish delivery';
-   deliveryBtn.addEventListener('click',async()=>{if(titleField.input.value.trim().length<2){out.textContent='Weka jina la delivery.';return;}deliveryBtn.disabled=true;try{await projectApi({action:'admin_delivery',projectId:project.id,title:titleField.input.value.trim(),previewUrl:previewField.input.value.trim(),downloadUrl:downloadField.input.value.trim(),notes:notesField.input.value.trim()});out.textContent='Delivery imetumwa kwa '+project.project_code+'.';await loadProjects();}catch(e){out.textContent='Delivery haikutumwa: '+e.message;}finally{deliveryBtn.disabled=false;}});
+   deliveryBtn.addEventListener('click',async()=>{if(titleField.input.value.trim().length<2){out.textContent='Weka jina la delivery.';return;}deliveryBtn.disabled=true;try{await projectApi({action:'admin_delivery',projectId:project.id,title:titleField.input.value.trim(),previewUrl:previewField.input.value.trim(),downloadUrl:downloadField.input.value.trim(),notes:notesField.input.value.trim()});await loadProjects();out.textContent='Delivery imechapishwa kwa '+project.project_code+'. Mteja ataiona akifungua au kufanya refresh ya kazi yake.';}catch(e){out.textContent='Delivery haikutumwa: '+e.message;}finally{deliveryBtn.disabled=false;}});
    card.append(titleField.wrap,previewField.wrap,downloadField.wrap,notesField.wrap,deliveryBtn);
    target.appendChild(card);
   });
