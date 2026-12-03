@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin | MESHACK WEB DESIGN</title>
 <style>
-*{box-sizing:border-box}body{margin:0;padding:20px;background:#071426;color:#edf4ff;font-family:Arial,sans-serif}main{max-width:760px;margin:30px auto}h1,h2{color:#ff965e}section,.panel{background:#10233b;border:1px solid #203b5a;border-radius:14px;padding:20px;margin:16px 0}input,button{display:block;width:100%;padding:13px;margin:10px 0;border-radius:8px;border:1px solid #36506e;font-size:16px}input{background:#071426;color:#fff}button{background:#ff7a35;color:#071426;font-weight:bold;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.secondary{background:#203b5a;color:white}small{color:#a9bdd5}#app{display:none}#status{overflow-wrap:anywhere}a{color:#ff965e}
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#071426;color:#edf4ff;font-family:Arial,sans-serif}main{max-width:760px;margin:30px auto}h1,h2{color:#ff965e}section,.panel{background:#10233b;border:1px solid #203b5a;border-radius:14px;padding:20px;margin:16px 0}input,button{display:block;width:100%;padding:13px;margin:10px 0;border-radius:8px;border:1px solid #36506e;font-size:16px}input{background:#071426;color:#fff}button{background:#ff7a35;color:#071426;font-weight:bold;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.secondary{background:#203b5a;color:white}small{color:#a9bdd5}#app{display:none}#status{overflow-wrap:anywhere}a{color:#ff965e}.data-panel{overflow-x:auto}.data-panel table{width:100%;border-collapse:collapse;font-size:14px}.data-panel th,.data-panel td{padding:9px;border-bottom:1px solid #36506e;text-align:left;vertical-align:top;overflow-wrap:anywhere}.data-panel th{color:#ffb18a}.data-panel .secondary{max-width:180px}pre{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -31,7 +31,18 @@
 <section id="app">
 <h2>Dashboard</h2>
 <p id="welcome">Umeingia kama admin.</p>
-<p>Admin login imeunganishwa. Vipengele vingine vitaongezwa baada ya kuthibitisha login inafanya kazi.</p>
+<div class="panel data-panel">
+<h2>Messages <span id="messagesCount">(0)</span></h2>
+<button id="refreshMessages" class="secondary" type="button">Refresh messages</button>
+<p id="messagesStatus" role="status">Bado haijapakiwa.</p>
+<div id="messagesData"></div>
+</div>
+<div class="panel data-panel">
+<h2>Subscribers <span id="subscribersCount">(0)</span></h2>
+<button id="refreshSubscribers" class="secondary" type="button">Refresh subscribers</button>
+<p id="subscribersStatus" role="status">Bado haijapakiwa.</p>
+<div id="subscribersData"></div>
+</div>
 <button id="logout" type="button">Sign out</button>
 </section>
 <p><a href="./">← Back to website</a></p>
@@ -53,8 +64,54 @@ function showSession(session){
  const signedIn=!!session;
  login.style.display=signedIn?'none':'block';
  app.style.display=signedIn?'block':'none';
- if(signedIn)document.getElementById('welcome').textContent='Umeingia kama: '+(session.user.email||'admin');
+ if(signedIn){
+  document.getElementById('welcome').textContent='Umeingia kama: '+(session.user.email||'admin');
+  loadMessages();loadSubscribers();
+ }
 }
+function renderRows(targetId,rows,countId){
+ const target=document.getElementById(targetId);
+ const count=document.getElementById(countId);
+ count.textContent='('+rows.length+')';
+ target.replaceChildren();
+ if(!rows.length){target.textContent='Hakuna taarifa zilizopatikana.';return;}
+ const table=document.createElement('table');
+ const keys=[...new Set(rows.flatMap(row=>Object.keys(row)))];
+ const thead=document.createElement('thead'),headRow=document.createElement('tr');
+ keys.forEach(key=>{const th=document.createElement('th');th.textContent=key;headRow.appendChild(th);});
+ thead.appendChild(headRow);table.appendChild(thead);
+ const tbody=document.createElement('tbody');
+ rows.forEach(row=>{
+  const tr=document.createElement('tr');
+  keys.forEach(key=>{
+   const td=document.createElement('td');
+   const value=row[key];
+   td.textContent=value===null?'—':(typeof value==='object'?JSON.stringify(value):String(value));
+   tr.appendChild(td);
+  });
+  tbody.appendChild(tr);
+ });
+ table.appendChild(tbody);target.appendChild(table);
+}
+async function loadTable(tableName,targetId,statusId,countId){
+ const message=document.getElementById(statusId);
+ const button=document.getElementById(tableName==='messages'?'refreshMessages':'refreshSubscribers');
+ button.disabled=true;message.textContent='Inapakia...';
+ try{
+  const {data,error}=await client.from(tableName).select('*').limit(100);
+  if(error)throw error;
+  renderRows(targetId,data||[],countId);
+  message.textContent='Imepakiwa. Inaonyesha hadi rekodi 100.';
+ }catch(error){
+  document.getElementById(targetId).textContent='';
+  document.getElementById(countId).textContent='(—)';
+  message.textContent='Imeshindikana kupakia '+tableName+': '+(error.message||String(error));
+ }finally{button.disabled=false;}
+}
+function loadMessages(){if(client)return loadTable('messages','messagesData','messagesStatus','messagesCount');}
+function loadSubscribers(){if(client)return loadTable('subscribers','subscribersData','subscribersStatus','subscribersCount');}
+document.getElementById('refreshMessages').addEventListener('click',loadMessages);
+document.getElementById('refreshSubscribers').addEventListener('click',loadSubscribers);
 async function init(){
  if(!window.supabase){showMessage('Supabase library haijapakia. Angalia internet kisha refresh.');return;}
  client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
