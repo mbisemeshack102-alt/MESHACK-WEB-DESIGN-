@@ -399,7 +399,36 @@ async function loadDeletedProjects(){
     try{await projectApi({action:'admin_restore',projectId:project.id});out.textContent='Mradi '+project.project_code+' umerejeshwa.';await loadDeletedProjects();await loadProjects();}
     catch(error){out.textContent='Imeshindikana kurejesha: '+error.message;restore.disabled=false;}
    });
-   card.appendChild(restore);target.appendChild(card);
+   card.appendChild(restore);
+
+   const permanentDelete=document.createElement('button');
+   permanentDelete.type='button';
+   permanentDelete.className='danger';
+   permanentDelete.textContent='FUTA KABISA';
+   permanentDelete.addEventListener('click',async()=>{
+    const confirmed=confirm(
+     'ONYO! Unataka kufuta kabisa mradi '+project.project_code+
+     '? Mradi, ujumbe na delivery zake zitafutwa na hutaweza kuurejesha.'
+    );
+    if(!confirmed)return;
+    permanentDelete.disabled=true;
+    permanentDelete.textContent='Inafuta...';
+    try{
+     const result=await projectApi({
+      action:'admin_permanent_delete',
+      projectId:project.id
+     });
+     out.textContent=result.message||('Mradi '+project.project_code+' umefutwa kabisa.');
+     await loadDeletedProjects();
+     await loadProjects();
+    }catch(error){
+     out.textContent='Imeshindikana kufuta: '+error.message;
+     permanentDelete.disabled=false;
+     permanentDelete.textContent='FUTA KABISA';
+    }
+   });
+   card.appendChild(permanentDelete);
+   target.appendChild(card);
   });
   out.textContent='Imepakiwa. Miradi '+projects.length+' imepatikana.';
  }catch(error){target.textContent='';out.textContent='Imeshindikana kupakia miradi iliyofutwa: '+error.message;}
