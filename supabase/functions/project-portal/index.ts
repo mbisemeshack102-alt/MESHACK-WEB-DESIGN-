@@ -147,7 +147,8 @@ Deno.serve(async (req) => {
       if (error) throw error;
       return json({ prices: data || [] });
     }
-\n    const authHeader = req.headers.get("Authorization") || "";
+
+    const authHeader = req.headers.get("Authorization") || "";
     const bearer = authHeader.replace(/^Bearer\s+/i, "");
     if (!bearer) return json({ error: "Ingia kama msimamizi kwanza." }, 401);
     const authClient = createClient(url, anonKey, { global: { headers: { Authorization: "Bearer " + bearer } }, auth: { persistSession: false } });
@@ -181,7 +182,8 @@ Deno.serve(async (req) => {
       const {error}=await adminDb.from("service_prices").delete().eq("id",id); if(error)throw error;
       return json({success:true});
     }
-\n    if (action === "admin_change_password") {
+
+    if (action === "admin_change_password") {
       const newPassword = String(body.newPassword || "");
       if (newPassword.length < 8) return json({ error: "Nenosiri jipya lazima liwe na angalau herufi 8." }, 400);
       const { error: passwordError } = await authClient.auth.updateUser({ password: newPassword });
@@ -229,6 +231,44 @@ Deno.serve(async (req) => {
         .update({ deleted_at: deletedAt, updated_at: new Date().toISOString() }).eq("id", projectId);
       if (updateError) throw updateError;
       return json({ success: true, projectCode: project.project_code, deleted: action === "admin_delete" });
+    }
+
+    // Permanently remove a deleted project and its dependent records.
+    if (action === "admin_permanent_delete") {
+      const projectId = String(body.projectId || "").trim();
+      if (!/^[0-9a-f-]{36}$/i.test(projectId)) {
+        return json({ error: "Kitambulisho cha mradi si sahihi." }, 400);
+      }
+
+      const { data: project, error: projectError } = await adminDb
+        .from("client_projects")
+        .select("id,project_code,deleted_at")
+        .eq("id", projectId)
+        .maybeSingle();
+
+      if (projectError) throw projectError;
+      if (!project) return json({ error: "Mradi haujapatikana." }, 404);
+      if (!project.deleted_at) {
+        return json({ error: "Futa mradi kwanza kabla ya kuufuta kabisa." }, 409);
+      }
+
+      const { error: presenceError } = await adminDb
+        .from("project_presence").delete().eq("project_id", projectId);
+      if (presenceError) throw presenceError;
+
+      const { error: messagesError } = await adminDb
+        .from("project_messages").delete().eq("project_id", projectId);
+      if (messagesError) throw messagesError;
+
+      const { error: deliveriesError } = await adminDb
+        .from("project_deliveries").delete().eq("project_id", projectId);
+      if (deliveriesError) throw deliveriesError;
+
+      const { error: deleteError } = await adminDb
+        .from("client_projects").delete().eq("id", projectId);
+      if (deleteError) throw deleteError;
+
+      return json({ success: true, projectCode: project.project_code });
     }
 
     if (action === "admin_mark_read") {
