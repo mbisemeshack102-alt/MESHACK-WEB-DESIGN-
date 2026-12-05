@@ -59,9 +59,12 @@
 <select id="deliveryProjectSelect" style="width:100%;padding:13px;margin:10px 0;background:#071426;color:#edf4ff;border:1px solid #36506e;border-radius:8px"><option value="">Chagua mradi wa mteja...</option></select>
 <label for="completedDeliveryTitle">Jina la kazi / faili</label>
 <input id="completedDeliveryTitle" name="completed-work-title" autocomplete="off" autocapitalize="sentences" placeholder="Mfano: Android App (APK)">
-<label for="completedDeliveryDownload">Link ya kupakua faili (inahitajika)</label>
-<input id="completedDeliveryDownload" name="completed-work-download-url" type="url" autocomplete="url" inputmode="url" placeholder="https://..." required>
-<small>Weka link ya moja kwa moja au link ya kushare faili. Inakubali APK, ZIP, PDF, DOCX, picha, video na aina nyingine zote. Hakuna kupakia faili hapa.</small>
+<label for="completedDeliveryFile">Pakia faili la kazi kutoka kwenye simu (hiari)</label>
+<input id="completedDeliveryFile" name="completed-work-file" type="file">
+<small>Inakubali APK, ZIP, PDF, DOCX, picha, video na aina nyingine. Ukubwa wa juu ni MB 50.</small>
+<label for="completedDeliveryDownload">Au weka link ya kupakua (hiari)</label>
+<input id="completedDeliveryDownload" name="completed-work-download-url" type="url" autocomplete="url" inputmode="url" placeholder="https://...">
+<small>Chagua faili au weka link ya HTTPS. Usijaze vyote viwili.</small>
 <label for="completedDeliveryNotes">Ujumbe / maelezo kwa mteja (hiari)</label>
 <input id="completedDeliveryNotes" name="completed-work-notes" autocomplete="off" placeholder="Andika ujumbe kwa mteja...">
 <button id="sendCompletedDelivery" type="button">TUMA LINK KWA MTEJA</button>
@@ -463,24 +466,36 @@ const completedDeliveryButton=document.getElementById('sendCompletedDelivery');
 completedDeliveryButton.addEventListener('click',async()=>{
  const projectId=document.getElementById('deliveryProjectSelect').value;
  const title=document.getElementById('completedDeliveryTitle').value.trim();
- const downloadUrl=document.getElementById('completedDeliveryDownload').value.trim();
+ const link=document.getElementById('completedDeliveryDownload').value.trim();
+ const file=document.getElementById('completedDeliveryFile').files[0]||null;
  const notes=document.getElementById('completedDeliveryNotes').value.trim();
  const out=document.getElementById('completedDeliveryStatus');
  if(!projectId){out.textContent='Chagua mteja / mradi kwanza.';return;}
  if(title.length<2){out.textContent='Andika jina la kazi au faili.';return;}
- let parsedUrl;
- try{parsedUrl=new URL(downloadUrl);}catch(_){out.textContent='Weka link sahihi ya kupakua.';return;}
- if(parsedUrl.protocol!=='https:'){out.textContent='Link lazima ianze na https:// ili mteja aweze kuifungua kwa usalama.';return;}
+ if((!file&&!link)||(file&&link)){out.textContent='Chagua faili moja au weka link moja ya HTTPS.';return;}
+ if(link){let parsedUrl;try{parsedUrl=new URL(link);}catch(_){out.textContent='Weka link sahihi ya kupakua.';return;}if(parsedUrl.protocol!=='https:'){out.textContent='Link lazima ianze na https://.';return;}}
+ if(file&&file.size>50*1024*1024){out.textContent='Faili limezidi MB 50.';return;}
  completedDeliveryButton.disabled=true;
  try{
-  out.textContent='Inatuma link ya kazi kwa mteja...';
+  let downloadUrl=link;
+  if(file){
+   out.textContent='Inaandaa sehemu salama ya kupakia faili...';
+   const signed=await projectApi({action:'admin_delivery_upload_url',projectId,fileName:file.name,contentType:file.type||'application/octet-stream',fileSize:file.size});
+   if(!signed.success||!signed.path||!signed.token)throw new Error('Seva haikutoa ruhusa ya kupakia faili.');
+   out.textContent='Inapakia faili kutoka kwenye simu...';
+   const {error:uploadError}=await client.storage.from('project-deliveries').uploadToSignedUrl(signed.path,signed.token,file,{contentType:file.type||'application/octet-stream',upsert:false});
+   if(uploadError)throw uploadError;
+   downloadUrl='storage://'+signed.path;
+  }
+  out.textContent='Inatuma kazi kwa mteja...';
   await projectApi({action:'admin_delivery',projectId,title,previewUrl:'',downloadUrl,notes});
   document.getElementById('completedDeliveryTitle').value='';
   document.getElementById('completedDeliveryDownload').value='';
+  document.getElementById('completedDeliveryFile').value='';
   document.getElementById('completedDeliveryNotes').value='';
   await loadProjects();
-  out.textContent='Link imetumwa kwa mafanikio. Mteja anaweza kubonyeza link kupakua faili.';
- }catch(error){const message=error.message||String(error);out.textContent=/Unknown action/i.test(message)?'HAIJATUMWA: Supabase Function project-portal ina toleo la zamani. Deploy upya Function project-portal kwa kutumia supabase/functions/project-portal/index.ts, kisha refresh dashibodi.':'Link haikutumwa: '+message;}
+  out.textContent=file?'Faili limepakiwa na kutumwa kwa mteja kikamilifu.':'Link imetumwa kwa mafanikio.';
+ }catch(error){const message=error.message||String(error);out.textContent=/Unknown action/i.test(message)?'HAIJATUMWA: Function project-portal inahitaji toleo jipya.':'Kazi haikutumwa: '+message;}
  finally{completedDeliveryButton.disabled=false;}
 });
 
