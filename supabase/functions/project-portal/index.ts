@@ -196,7 +196,7 @@ Deno.serve(async (req) => {
         if (createError && !/already exists/i.test(createError.message || "")) {
           throw new Error("Imeshindikana kuandaa hifadhi ya kazi: " + createError.message);
         }
-      } else if (bucket.public) {
+      } else {
         const { error: updateError } = await adminDb.storage.updateBucket(bucketName, {
           public: false,
           fileSizeLimit: 50 * 1024 * 1024,
