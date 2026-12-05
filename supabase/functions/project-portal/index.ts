@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
       const code = String(body.projectCode || "").trim().toUpperCase();
       const token = String(body.accessToken || "");
       if (!code || token.length < 32) return json({ error: "Weka namba ya kazi na siri ya kuifikia." }, 400);
-      const { data: project, error } = await adminDb.from("client_projects").select("id,project_code,customer_name,customer_email,service,description,budget,deadline,status,created_at,updated_at,deleted_at").eq("project_code", code).maybeSingle();
+      const { data: project, error } = await adminDb.from("client_projects").select("id,project_code,customer_name,customer_email,service,description,budget,deadline,status,created_at,updated_at,deleted_at,access_token_hash").eq("project_code", code).maybeSingle();
       if (error) throw error;
       if (!project || project.deleted_at || project.access_token_hash !== await hashToken(token)) return json({ error: "Namba ya kazi au siri si sahihi." }, 403);
 
