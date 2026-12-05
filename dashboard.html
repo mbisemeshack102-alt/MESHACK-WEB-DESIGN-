@@ -212,10 +212,12 @@ function renderRows(targetId,rows,countId){
  count.textContent='('+rows.length+')';
  target.replaceChildren();
  if(!rows.length){target.textContent='Hakuna taarifa zilizopatikana.';return;}
+ const withActions=targetId==='subscribersData';
  const table=document.createElement('table');
  const keys=[...new Set(rows.flatMap(row=>Object.keys(row)))];
  const thead=document.createElement('thead'),headRow=document.createElement('tr');
  keys.forEach(key=>{const th=document.createElement('th');th.textContent=key;headRow.appendChild(th);});
+ if(withActions){const th=document.createElement('th');th.textContent='Vitendo';headRow.appendChild(th);}
  thead.appendChild(headRow);table.appendChild(thead);
  const tbody=document.createElement('tbody');
  rows.forEach(row=>{
@@ -226,6 +228,30 @@ function renderRows(targetId,rows,countId){
    td.textContent=value===null?'—':(typeof value==='object'?JSON.stringify(value):String(value));
    tr.appendChild(td);
   });
+  if(withActions){
+   const actions=document.createElement('td');
+   const view=document.createElement('button');
+   view.type='button';view.className='secondary';view.textContent='Soma';
+   view.addEventListener('click',()=>showMessageDetails(row));
+   actions.appendChild(view);
+   const del=document.createElement('button');
+   del.type='button';del.className='danger';del.textContent='Futa';
+   del.addEventListener('click',async()=>{
+    if(row.id===undefined||row.id===null){document.getElementById('subscribersStatus').textContent='Msajili hana ID; hawezi kufutwa.';return;}
+    if(!confirm('Una uhakika unataka kufuta taarifa za msajili huyu?'))return;
+    del.disabled=true;
+    try{
+     const {error}=await client.from('subscribers').delete().eq('id',row.id);
+     if(error)throw error;
+     document.getElementById('subscribersStatus').textContent='Msajili amefutwa.';
+     await loadSubscribers();
+    }catch(error){
+     document.getElementById('subscribersStatus').textContent='Kufuta msajili kumeshindikana: '+(error.message||String(error));
+     del.disabled=false;
+    }
+   });
+   actions.appendChild(del);tr.appendChild(actions);
+  }
   tbody.appendChild(tr);
  });
  table.appendChild(tbody);target.appendChild(table);
