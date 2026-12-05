@@ -207,7 +207,15 @@ document.getElementById('contactForm').addEventListener('submit',async function(
    const title=document.createElement('h3');title.textContent=p.service_name;
    const price=document.createElement('p');price.style.cssText='font-size:24px;color:#ff965e;font-weight:bold';
    const value=document.createElement('span');
-   value.textContent=Number(p.price)===0?'Price by agreement':(p.currency==='TZS'?'From TSh '+Number(p.price).toLocaleString('en-US'):'From </html>+Number(p.price).toLocaleString('en-US'));
+   value.textContent=Number(p.price)===0?'Price by agreement':(p.currency==='TZS'?'From TSh '+Number(p.price).toLocaleString('en-US'):'From );
+   price.appendChild(value);
+   const description=document.createElement('p');description.className='package-description';description.textContent=p.description||'';
+   card.append(emoji,title,price,description);grid.appendChild(card);
+  });
+ }catch(error){console.warn('Could not load live pricing',error);}
+})();
+</script>
+</body></html>+Number(p.price).toLocaleString('en-US'));
    price.appendChild(value);
    const description=document.createElement('p');description.className='package-description';description.textContent=p.description||'';
    card.append(emoji,title,price,description);grid.appendChild(card);
