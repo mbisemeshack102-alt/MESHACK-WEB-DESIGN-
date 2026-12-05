@@ -422,14 +422,7 @@ async function loadProjects(){
    const replyBtn=document.createElement('button');replyBtn.type='button';replyBtn.className='secondary';replyBtn.textContent='Tuma jibu';
    replyBtn.addEventListener('click',async()=>{if(!reply.input.value.trim()){out.textContent='Andika jibu kwanza.';return;}replyBtn.disabled=true;try{await projectApi({action:'admin_message',projectId:project.id,message:reply.input.value.trim()});out.textContent='Jibu limetumwa.';await loadProjects();}catch(e){out.textContent='Jibu halikutumwa: '+e.message;}finally{replyBtn.disabled=false;}});
    card.append(reply.wrap,replyBtn);
-   const deliveryTitle=document.createElement('h4');deliveryTitle.textContent='Tuma kazi kwa mteja';card.appendChild(deliveryTitle);
-   const titleField=makeField('Jina la delivery','Mfano: Website final version');
-   const previewField=makeField('Live preview URL (hiari)','https://...');
-   const downloadField=makeField('Download link (hiari)','https://...');
-   const notesField=makeField('Maelezo (hiari)','Maelezo ya kazi...');
-   const deliveryBtn=document.createElement('button');deliveryBtn.type='button';deliveryBtn.textContent='Publish delivery';
-   deliveryBtn.addEventListener('click',async()=>{if(titleField.input.value.trim().length<2){out.textContent='Weka jina la delivery.';return;}deliveryBtn.disabled=true;try{await projectApi({action:'admin_delivery',projectId:project.id,title:titleField.input.value.trim(),previewUrl:previewField.input.value.trim(),downloadUrl:downloadField.input.value.trim(),notes:notesField.input.value.trim()});await loadProjects();out.textContent='Delivery imechapishwa kwa '+project.project_code+'. Mteja ataiona akifungua au kufanya refresh ya kazi yake.';}catch(e){out.textContent='Delivery haikutumwa: '+e.message;}finally{deliveryBtn.disabled=false;}});
-   card.append(titleField.wrap,previewField.wrap,downloadField.wrap,notesField.wrap,deliveryBtn);
+   // Completed work is sent only through the single uploader above the projects list.
    target.appendChild(card);
   });
   updateCustomerPresence();
@@ -559,34 +552,41 @@ function bannerFileToBase64(file){
   reader.readAsDataURL(file);
  });
 }
+async function makeOptimizedBanner(file){
+ const imageUrl=URL.createObjectURL(file);
+ try{
+  const image=new Image();
+  image.src=imageUrl;
+  await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Picha haikuweza kufunguliwa.'));});
+  const maxWidth=1800,maxHeight=1000,scale=Math.min(1,maxWidth/image.naturalWidth,maxHeight/image.naturalHeight);
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+  canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+  const context=canvas.getContext('2d');
+  if(!context)throw new Error('Simu imeshindwa kuandaa picha.');
+  context.drawImage(image,0,0,canvas.width,canvas.height);
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('Imeshindikana kupunguza ukubwa wa picha.')),'image/jpeg',0.84));
+  return blob;
+ }finally{URL.revokeObjectURL(imageUrl);}
+}
 document.getElementById('uploadBanner').addEventListener('click',async()=>{
  const file=bannerFile.files&&bannerFile.files[0];
  if(!file){bannerStatus.textContent='Chagua picha kwanza.';return;}
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)){bannerStatus.textContent='Chagua picha ya JPG, PNG au WEBP.';return;}
- if(file.size>5*1024*1024){bannerStatus.textContent='Picha imezidi MB 5. Chagua picha ndogo.';return;}
+ if(file.size>5*1024*1024){bannerStatus.textContent='Picha ya awali imezidi MB 5.';return;}
  const button=document.getElementById('uploadBanner');
- button.disabled=true;bannerStatus.textContent='Inatuma picha kwa seva salama...';
+ button.disabled=true;bannerStatus.textContent='Inaandaa picha kwa ajili ya kupakia...';
  try{
-  // Upload the binary file directly to Storage first. This avoids sending a
-  // large base64 payload through the Edge Function (which can fail on mobile).
-  const {error:storageError}=await client.storage.from('site-assets').upload('hero.jpg',file,{
-   upsert:true,contentType:file.type,cacheControl:'0'
-  });
-  if(storageError){
-   // Keep the privileged server-side route as a fallback for Storage policy issues.
-   try{
-    const fileBase64=await bannerFileToBase64(file);
-    const result=await projectApi({action:'admin_banner_upload',fileBase64,contentType:file.type});
-    if(!result||!result.success)throw new Error('Seva haikuthibitisha kuhifadhi banner.');
-   }catch(fallbackError){
-    throw new Error('Storage: '+storageError.message+'; server: '+(fallbackError.message||String(fallbackError)));
-   }
-  }
-  bannerStatus.textContent='Banner imehifadhiwa kikamilifu. Refresh homepage uone picha mpya.';
+  const optimized=await makeOptimizedBanner(file);
+  const fileBase64=await bannerFileToBase64(optimized);
+  const result=await projectApi({action:'admin_banner_upload',fileBase64,contentType:'image/jpeg'});
+  if(!result||!result.success||!result.publicUrl)throw new Error('Seva haikuthibitisha kuhifadhi banner.');
+  bannerPreview.src=result.publicUrl+'?v='+Date.now();
+  bannerPreview.hidden=false;
+  bannerStatus.textContent='Banner imehifadhiwa kikamilifu. Refresh homepage kuona picha mpya.';
   bannerFile.value='';
  }catch(error){
-  const message=error&&error.message?error.message:String(error);
-  bannerStatus.textContent='Upload imeshindikana: '+message;
+  bannerStatus.textContent='Upload imeshindikana: '+(error&&error.message?error.message:String(error));
  }finally{button.disabled=false;}
 });
 
