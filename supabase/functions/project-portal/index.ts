@@ -443,10 +443,37 @@ Deno.serve(async (req) => {
       const { data: project, error: projectError } = await adminDb.from("client_projects").select("id,project_code").eq("id", projectId).is("deleted_at", null).maybeSingle();
       if (projectError) throw projectError;
       if (!project) return json({ error: "Kazi haijapatikana." }, 404);
-      const { error } = await adminDb.from("project_deliveries").insert({ project_id: projectId, title, preview_url: previewUrl || null, download_url: downloadUrl || null, notes: notes || null });
-      if (error) throw error;
-      await adminDb.from("client_projects").update({ status: "delivered", updated_at: new Date().toISOString() }).eq("id", projectId);
-      await notifyAdminDevices(adminDb, url, anonKey, serviceKey, "Kazi imewasilishwa", "Delivery mpya imeongezwa kwa " + project.project_code + ".");
+      const { data: delivery, error: deliveryInsertError } = await adminDb
+        .from("project_deliveries")
+        .insert({
+          project_id: projectId,
+          title,
+          preview_url: previewUrl || null,
+          download_url: downloadUrl || null,
+          notes: notes || null,
+        })
+        .select("id")
+        .single();
+      if (deliveryInsertError) throw deliveryInsertError;
+
+      const { error: statusUpdateError } = await adminDb
+        .from("client_projects")
+        .update({ status: "delivered", updated_at: new Date().toISOString() })
+        .eq("id", projectId);
+      if (statusUpdateError) {
+        // Avoid leaving a delivery record behind when the project status could not be updated.
+        await adminDb.from("project_deliveries").delete().eq("id", delivery.id);
+        throw statusUpdateError;
+      }
+
+      await notifyAdminDevices(
+        adminDb,
+        url,
+        anonKey,
+        serviceKey,
+        "Kazi imewasilishwa",
+        "Delivery mpya imeongezwa kwa " + project.project_code + "."
+      );
       return json({ success: true });
     }
 
