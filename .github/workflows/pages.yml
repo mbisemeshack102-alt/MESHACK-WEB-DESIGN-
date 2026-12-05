@@ -30,9 +30,6 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
-          exclude:
-            - .github
-            - .git
 
       - name: Deploy to Pages
         id: deployment
