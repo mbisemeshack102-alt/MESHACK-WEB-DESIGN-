@@ -134,8 +134,21 @@ Deno.serve(async (req) => {
       if (messageError) throw messageError;
       const { data: deliveries, error: deliveryError } = await adminDb.from("project_deliveries").select("id,title,preview_url,download_url,notes,created_at").eq("project_id", project.id).order("created_at", { ascending: false });
       if (deliveryError) throw deliveryError;
+      const customerDeliveries = await Promise.all((deliveries || []).map(async (delivery) => {
+        const marker = String(delivery.download_url || "");
+        if (!marker.startsWith("storage://")) return delivery;
+        const storagePath = marker.slice("storage://".length);
+        if (!storagePath.startsWith(project.id + "/")) return { ...delivery, download_url: null };
+        const { data: signedFile, error: signedFileError } = await adminDb.storage
+          .from("project-deliveries").createSignedUrl(storagePath, 60 * 60 * 24 * 7);
+        if (signedFileError) {
+          console.error("Could not create customer delivery link:", signedFileError);
+          return { ...delivery, download_url: null };
+        }
+        return { ...delivery, download_url: signedFile.signedUrl };
+      }));
       const { access_token_hash: _secret, id: _id, ...safeProject } = project;
-      return json({ project: safeProject, messages, deliveries: deliveries || [] });
+      return json({ project: safeProject, messages, deliveries: customerDeliveries });
     }
 
 
@@ -157,6 +170,46 @@ Deno.serve(async (req) => {
     const { data: isAdmin, error: adminError } = await authClient.rpc("is_site_admin");
     if (adminError || !isAdmin) return json({ error: "Huruhusiwi kutumia sehemu hii." }, 403);
 
+
+    // ADMIN: issue a one-time signed upload URL for a customer's completed-work file.
+    if (action === "admin_delivery_upload_url") {
+      const projectId = String(body.projectId || "").trim();
+      const fileName = String(body.fileName || "completed-work").trim().slice(0, 180);
+      const contentType = String(body.contentType || "application/octet-stream").trim().slice(0, 120);
+      const fileSize = Number(body.fileSize || 0);
+      if (!/^[0-9a-f-]{36}$/i.test(projectId)) return json({ error: "Chagua mradi sahihi." }, 400);
+      if (!fileName || !Number.isFinite(fileSize) || fileSize < 1 || fileSize > 50 * 1024 * 1024) {
+        return json({ error: "Faili lazima liwe na ukubwa kati ya byte 1 na MB 50." }, 400);
+      }
+      const { data: project, error: projectError } = await adminDb.from("client_projects")
+        .select("id").eq("id", projectId).is("deleted_at", null).maybeSingle();
+      if (projectError) throw projectError;
+      if (!project) return json({ error: "Mradi haujapatikana." }, 404);
+
+      const bucketName = "project-deliveries";
+      const { data: bucket, error: bucketError } = await adminDb.storage.getBucket(bucketName);
+      if (bucketError || !bucket) {
+        const { error: createError } = await adminDb.storage.createBucket(bucketName, {
+          public: false,
+          fileSizeLimit: 50 * 1024 * 1024,
+        });
+        if (createError && !/already exists/i.test(createError.message || "")) {
+          throw new Error("Imeshindikana kuandaa hifadhi ya kazi: " + createError.message);
+        }
+      } else if (bucket.public) {
+        const { error: updateError } = await adminDb.storage.updateBucket(bucketName, {
+          public: false,
+          fileSizeLimit: 50 * 1024 * 1024,
+        });
+        if (updateError) throw new Error("Imeshindikana kusanidi hifadhi binafsi: " + updateError.message);
+      }
+
+      const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || "completed-work";
+      const path = projectId + "/" + crypto.randomUUID() + "-" + safeName;
+      const { data: signed, error: signedError } = await adminDb.storage.from(bucketName).createSignedUploadUrl(path);
+      if (signedError || !signed) throw new Error("Imeshindikana kutengeneza ruhusa ya kupakia: " + (signedError?.message || "unknown error"));
+      return json({ success: true, path, token: signed.token, contentType });
+    }
 
     // ADMIN: upload or replace the homepage banner image
     if (action === "admin_banner_upload") {
@@ -385,7 +438,8 @@ Deno.serve(async (req) => {
       const downloadUrl = String(body.downloadUrl || "").trim().slice(0, 2000);
       const notes = String(body.notes || "").trim().slice(0, 4000);
       const validHttp = (v: string) => !v || /^https:\/\//i.test(v);
-      if (!projectId || title.length < 2 || !validHttp(previewUrl) || !validHttp(downloadUrl)) return json({ error: "Weka kichwa na link sahihi za HTTPS." }, 400);
+      const validStorage = (v: string) => !v || (v.startsWith("storage://") && v.slice("storage://".length).startsWith(projectId + "/"));
+      if (!projectId || title.length < 2 || !validHttp(previewUrl) || (!validHttp(downloadUrl) && !validStorage(downloadUrl))) return json({ error: "Weka kichwa na link sahihi ya HTTPS au faili lililopakiwa kwenye mradi huu." }, 400);
       const { data: project, error: projectError } = await adminDb.from("client_projects").select("id,project_code").eq("id", projectId).is("deleted_at", null).maybeSingle();
       if (projectError) throw projectError;
       if (!project) return json({ error: "Kazi haijapatikana." }, 404);
