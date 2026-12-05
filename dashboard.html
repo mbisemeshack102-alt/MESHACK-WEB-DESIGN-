@@ -528,12 +528,26 @@ function bannerFileToBase64(file){
 document.getElementById('uploadBanner').addEventListener('click',async()=>{
  const file=bannerFile.files&&bannerFile.files[0];
  if(!file){bannerStatus.textContent='Chagua picha kwanza.';return;}
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)){bannerStatus.textContent='Chagua picha ya JPG, PNG au WEBP.';return;}
+ if(file.size>5*1024*1024){bannerStatus.textContent='Picha imezidi MB 5. Chagua picha ndogo.';return;}
  const button=document.getElementById('uploadBanner');
  button.disabled=true;bannerStatus.textContent='Inatuma picha kwa seva salama...';
  try{
-  const fileBase64=await bannerFileToBase64(file);
-  const result=await projectApi({action:'admin_banner_upload',fileBase64,contentType:file.type});
-  if(!result||!result.success)throw new Error('Seva haikuthibitisha kuhifadhi banner.');
+  // Upload the binary file directly to Storage first. This avoids sending a
+  // large base64 payload through the Edge Function (which can fail on mobile).
+  const {error:storageError}=await client.storage.from('site-assets').upload('hero.jpg',file,{
+   upsert:true,contentType:file.type,cacheControl:'0'
+  });
+  if(storageError){
+   // Keep the privileged server-side route as a fallback for Storage policy issues.
+   try{
+    const fileBase64=await bannerFileToBase64(file);
+    const result=await projectApi({action:'admin_banner_upload',fileBase64,contentType:file.type});
+    if(!result||!result.success)throw new Error('Seva haikuthibitisha kuhifadhi banner.');
+   }catch(fallbackError){
+    throw new Error('Storage: '+storageError.message+'; server: '+(fallbackError.message||String(fallbackError)));
+   }
+  }
   bannerStatus.textContent='Banner imehifadhiwa kikamilifu. Refresh homepage uone picha mpya.';
   bannerFile.value='';
  }catch(error){
