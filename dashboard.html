@@ -59,8 +59,9 @@
 <input id="completedDeliveryTitle" name="completed-work-title" autocomplete="off" autocapitalize="sentences" placeholder="Mfano: Tovuti ya mwisho">
 <label for="completedDeliveryPreview">Link ya kuona kazi (hiari)</label>
 <input id="completedDeliveryPreview" name="completed-work-preview-url" type="url" autocomplete="off" inputmode="url" placeholder="https://...">
-<label for="completedDeliveryDownload">Link ya kupakua kazi (hiari)</label>
-<input id="completedDeliveryDownload" name="completed-work-download-url" type="url" autocomplete="off" inputmode="url" placeholder="https://...">
+<label for="completedDeliveryFile">Pakia faili la kazi moja kwa moja</label>
+<input id="completedDeliveryFile" name="completed-work-file" type="file" accept=".pdf,.zip,.rar,.7z,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.html,.css,.js,.txt,.jpg,.jpeg,.png,.webp,.mp4,.mov,.mp3,.wav" style="background:#071426;color:#fff">
+<small>PDF, ZIP, DOCX, picha, video na aina nyingine za kazi. Ukubwa wa juu MB 50.</small>
 <label for="completedDeliveryNotes">Ujumbe / maelezo kwa mteja (hiari)</label>
 <input id="completedDeliveryNotes" name="completed-work-notes" autocomplete="off" placeholder="Andika ujumbe kwa mteja...">
 <button id="sendCompletedDelivery" type="button">TUMA KAZI KWA MTEJA</button>
@@ -416,24 +417,31 @@ completedDeliveryButton.addEventListener('click',async()=>{
  const projectId=document.getElementById('deliveryProjectSelect').value;
  const title=document.getElementById('completedDeliveryTitle').value.trim();
  const previewUrl=document.getElementById('completedDeliveryPreview').value.trim();
- const downloadUrl=document.getElementById('completedDeliveryDownload').value.trim();
+ const file=document.getElementById('completedDeliveryFile').files[0];
  const notes=document.getElementById('completedDeliveryNotes').value.trim();
  const out=document.getElementById('completedDeliveryStatus');
  if(!projectId){out.textContent='Chagua mteja / mradi kwanza.';return;}
  if(title.length<2){out.textContent='Andika jina la kazi iliyokamilika.';return;}
- completedDeliveryButton.disabled=true;out.textContent='Inatuma kazi kwa mteja...';
+ if(!file){out.textContent='Chagua faili la kazi kutoka kwenye simu yako.';return;}
+ if(file.size>50*1024*1024){out.textContent='Faili limezidi MB 50. Chagua faili dogo.';return;}
+ completedDeliveryButton.disabled=true;
  try{
-  await projectApi({action:'admin_delivery',projectId,title,previewUrl,downloadUrl,notes});
+  out.textContent='Inaandaa sehemu salama ya kupakia faili...';
+  const signed=await projectApi({action:'admin_delivery_upload_url',projectId,fileName:file.name,contentType:file.type||'application/octet-stream',fileSize:file.size});
+  out.textContent='Inapakia faili '+file.name+'...';
+  const {data:uploadData,error:uploadError}=await client.storage.from('project-deliveries').uploadToSignedUrl(signed.path,signed.token,file,{contentType:file.type||'application/octet-stream',upsert:false});
+  if(uploadError)throw uploadError;
+  out.textContent='Faili limepakiwa. Inatuma kwa mteja...';
+  await projectApi({action:'admin_delivery',projectId,title,previewUrl,downloadUrl:'storage://'+signed.path,notes});
   document.getElementById('completedDeliveryTitle').value='';
   document.getElementById('completedDeliveryPreview').value='';
-  document.getElementById('completedDeliveryDownload').value='';
+  document.getElementById('completedDeliveryFile').value='';
   document.getElementById('completedDeliveryNotes').value='';
   await loadProjects();
-  out.textContent='Kazi iliyokamilika imetumwa kwa mteja. Ataiona kwenye ukurasa wake wa kupokea kazi.';
- }catch(error){out.textContent='Kazi haikutumwa: '+(error.message||String(error));}
+  out.textContent='Faili limepakiwa na kazi imetumwa kwa mteja. Mteja ataweza kulipakua kwenye ukurasa wake.';
+ }catch(error){out.textContent='Upakiaji haukufanikiwa: '+(error.message||String(error));}
  finally{completedDeliveryButton.disabled=false;}
 });
-
 
 
 async function loadDeletedProjects(){
@@ -693,6 +701,72 @@ Object.assign(dict.ar,{
 });
 Object.assign(dict.ha,{
 'Tuma Kazi Iliyokamilika kwa Mteja':'Aika aikin da aka kammala ga abokin ciniki','Chagua mteja / mradi':'Zaɓi abokin ciniki / aiki','Chagua mradi wa mteja...':'Zaɓi aikin abokin ciniki...','Jina la kazi iliyokamilika':'Sunan aikin da aka kammala','Mfano: Tovuti ya mwisho':'Misali: Gidan yanar gizo na ƙarshe','Link ya kuona kazi (hiari)':'Hanyar duba aiki (na zaɓi)','Link ya kupakua kazi (hiari)':'Hanyar sauke aiki (na zaɓi)','Ujumbe / maelezo kwa mteja (hiari)':'Saƙo / bayani ga abokin ciniki (na zaɓi)','Andika ujumbe kwa mteja...':'Rubuta saƙo ga abokin ciniki...','TUMA KAZI KWA MTEJA':'AIKA AIKI GA ABOKIN CINIKI','Chagua mteja / mradi kwanza.':'Da farko zaɓi abokin ciniki / aiki.','Andika jina la kazi iliyokamilika.':'Shigar da sunan aikin da aka kammala.','Inatuma kazi kwa mteja...':'Ana aika aiki ga abokin ciniki...','Kazi iliyokamilika imetumwa kwa mteja. Ataiona kwenye ukurasa wake wa kupokea kazi.':'An aika aikin da aka kammala. Abokin ciniki zai gan shi a shafinsa.','Kazi haikutumwa:':'Ba a aika aikin ba:','Kazi itatokea kwenye ukurasa wa mteja: client-delivery.html. Mteja atafungua kwa Project Code na Private Access Key yake.':'Aikin zai bayyana a shafin abokin ciniki client-delivery.html. Abokin ciniki zai yi amfani da Project Code da Private Access Key.'
+});
+Object.assign(dict.en,{
+'Pakia faili la kazi moja kwa moja':'Upload the completed work file directly',
+'PDF, ZIP, DOCX, picha, video na aina nyingine za kazi. Ukubwa wa juu MB 50.':'PDF, ZIP, DOCX, images, videos and other work files. Maximum size 50 MB.',
+'Chagua faili la kazi kutoka kwenye simu yako.':'Choose the completed work file from your phone.',
+'Faili limezidi MB 50. Chagua faili dogo.':'The file is larger than 50 MB. Choose a smaller file.',
+'Inaandaa sehemu salama ya kupakia faili...':'Preparing a secure file upload...',
+'Inapakia faili ':'Uploading file ',
+'Faili limepakiwa. Inatuma kwa mteja...':'File uploaded. Sending to the customer...',
+'Faili limepakiwa na kazi imetumwa kwa mteja. Mteja ataweza kulipakua kwenye ukurasa wake.':'File uploaded and sent to the customer. The customer can download it from their portal.',
+'Upakiaji haukufanikiwa:':'Upload failed:'
+});
+Object.assign(dict.sw,{
+'Pakia faili la kazi moja kwa moja':'Pakia faili la kazi moja kwa moja',
+'PDF, ZIP, DOCX, picha, video na aina nyingine za kazi. Ukubwa wa juu MB 50.':'PDF, ZIP, DOCX, picha, video na aina nyingine za kazi. Ukubwa wa juu MB 50.',
+'Chagua faili la kazi kutoka kwenye simu yako.':'Chagua faili la kazi kutoka kwenye simu yako.',
+'Faili limezidi MB 50. Chagua faili dogo.':'Faili limezidi MB 50. Chagua faili dogo.',
+'Inaandaa sehemu salama ya kupakia faili...':'Inaandaa sehemu salama ya kupakia faili...',
+'Inapakia faili ':'Inapakia faili ',
+'Faili limepakiwa. Inatuma kwa mteja...':'Faili limepakiwa. Inatuma kwa mteja...',
+'Faili limepakiwa na kazi imetumwa kwa mteja. Mteja ataweza kulipakua kwenye ukurasa wake.':'Faili limepakiwa na kazi imetumwa kwa mteja. Mteja ataweza kulipakua kwenye ukurasa wake.',
+'Upakiaji haukufanikiwa:':'Upakiaji haukufanikiwa:'
+});
+Object.assign(dict.zh,{
+'Pakia faili la kazi moja kwa moja':'直接上传已完成的工作文件',
+'PDF, ZIP, DOCX, picha, video na aina nyingine za kazi. Ukubwa wa juu MB 50.':'支持 PDF、ZIP、DOCX、图片、视频等文件。最大 50 MB。',
+'Chagua faili la kazi kutoka kwenye simu yako.':'请从手机中选择已完成的工作文件。',
+'Faili limezidi MB 50. Chagua faili dogo.':'文件超过 50 MB，请选择较小的文件。',
+'Inaandaa sehemu salama ya kupakia faili...':'正在准备安全文件上传...',
+'Inapakia faili ':'正在上传文件 ',
+'Faili limepakiwa. Inatuma kwa mteja...':'文件已上传，正在发送给客户...',
+'Faili limepakiwa na kazi imetumwa kwa mteja. Mteja ataweza kulipakua kwenye ukurasa wake.':'文件已上传并发送给客户。客户可在其门户下载。',
+'Upakiaji haukufanikiwa:':'上传失败：'
+});
+Object.assign(dict.fr,{
+'Pakia faili la kazi moja kwa moja':'Téléverser directement le fichier terminé',
+'PDF, ZIP, DOCX, picha, video na aina nyingine za kazi. Ukubwa wa juu MB 50.':'PDF, ZIP, DOCX, images, vidéos et autres fichiers. Taille maximale : 50 Mo.',
+'Chagua faili la kazi kutoka kwenye simu yako.':'Choisissez le fichier terminé depuis votre téléphone.',
+'Faili limezidi MB 50. Chagua faili dogo.':'Le fichier dépasse 50 Mo. Choisissez un fichier plus petit.',
+'Inaandaa sehemu salama ya kupakia faili...':'Préparation du téléversement sécurisé...',
+'Inapakia faili ':'Téléversement du fichier ',
+'Faili limepakiwa. Inatuma kwa mteja...':'Fichier téléversé. Envoi au client...',
+'Faili limepakiwa na kazi imetumwa kwa mteja. Mteja ataweza kulipakua kwenye ukurasa wake.':'Le fichier a été téléversé et envoyé au client. Il peut le télécharger depuis son portail.',
+'Upakiaji haukufanikiwa:':'Échec du téléversement :'
+});
+Object.assign(dict.ar,{
+'Pakia faili la kazi moja kwa moja':'ارفع ملف العمل المكتمل مباشرةً',
+'PDF, ZIP, DOCX, picha, video na aina nyingine za kazi. Ukubwa wa juu MB 50.':'ملفات PDF وZIP وDOCX والصور والفيديو وغيرها. الحد الأقصى 50 ميجابايت.',
+'Chagua faili la kazi kutoka kwenye simu yako.':'اختر ملف العمل المكتمل من هاتفك.',
+'Faili limezidi MB 50. Chagua faili dogo.':'حجم الملف أكبر من 50 ميجابايت. اختر ملفاً أصغر.',
+'Inaandaa sehemu salama ya kupakia faili...':'جارٍ إعداد رفع آمن للملف...',
+'Inapakia faili ':'جارٍ رفع الملف ',
+'Faili limepakiwa. Inatuma kwa mteja...':'تم رفع الملف. جارٍ إرساله إلى العميل...',
+'Faili limepakiwa na kazi imetumwa kwa mteja. Mteja ataweza kulipakua kwenye ukurasa wake.':'تم رفع الملف وإرساله إلى العميل. يمكنه تنزيله من بوابته.',
+'Upakiaji haukufanikiwa:':'فشل رفع الملف:'
+});
+Object.assign(dict.ha,{
+'Pakia faili la kazi moja kwa moja':'Loda fayil ɗin aikin kai tsaye',
+'PDF, ZIP, DOCX, picha, video na aina nyingine za kazi. Ukubwa wa juu MB 50.':'PDF, ZIP, DOCX, hotuna, bidiyo da sauran fayiloli. Iyakar girma 50 MB.',
+'Chagua faili la kazi kutoka kwenye simu yako.':'Zaɓi fayil ɗin aikin daga wayarka.',
+'Faili limezidi MB 50. Chagua faili dogo.':'Fayil ɗin ya wuce 50 MB. Zaɓi ƙarami.',
+'Inaandaa sehemu salama ya kupakia faili...':'Ana shirya amintaccen wurin lodawa...',
+'Inapakia faili ':'Ana loda fayil ',
+'Faili limepakiwa. Inatuma kwa mteja...':'An loda fayil. Ana aika wa abokin ciniki...',
+'Faili limepakiwa na kazi imetumwa kwa mteja. Mteja ataweza kulipakua kwenye ukurasa wake.':'An loda fayil kuma an aika wa abokin ciniki. Zai iya sauke ta daga shafinsa.',
+'Upakiaji haukufanikiwa:':'Lodawa ta gaza:'
 });
 const select=document.getElementById('language-switch');
 if(!select)return;
