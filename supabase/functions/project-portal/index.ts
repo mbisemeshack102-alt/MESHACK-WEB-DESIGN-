@@ -511,6 +511,23 @@ Deno.serve(async (req) => {
       return json({ success: true });
     }
 
+    if (action === "admin_delete_message") {
+      const projectId = String(body.projectId || "").trim();
+      const messageId = String(body.messageId || "").trim();
+      if (!/^[0-9a-f-]{36}$/i.test(projectId) || !/^[0-9a-f-]{36}$/i.test(messageId)) {
+        return json({ error: "Kitambulisho cha mradi au ujumbe si sahihi." }, 400);
+      }
+      const { data: project, error: projectError } = await adminDb
+        .from("client_projects").select("id").eq("id", projectId).is("deleted_at", null).maybeSingle();
+      if (projectError) throw projectError;
+      if (!project) return json({ error: "Mradi haujapatikana." }, 404);
+      const { data: deletedRows, error: deleteError } = await adminDb
+        .from("project_messages").delete().eq("id", messageId).eq("project_id", projectId).select("id");
+      if (deleteError) throw deleteError;
+      if (!deletedRows || deletedRows.length === 0) return json({ error: "Ujumbe haujapatikana au tayari umefutwa." }, 404);
+      return json({ success: true, deletedMessageId: messageId });
+    }
+
     if (action === "admin_message" || action === "admin_status") {
       const projectId = String(body.projectId || "");
       const { data: project, error: projectError } = await adminDb.from("client_projects").select("id").eq("id", projectId).is("deleted_at", null).maybeSingle();
