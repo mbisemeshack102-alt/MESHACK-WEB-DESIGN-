@@ -16,6 +16,13 @@ async function hashToken(token: string) {
 function validEmail(value: string) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
 
 async function removeProjectDeliveryFiles(adminDb: ReturnType<typeof createClient>, projectId: string) {
+  const { data: bucket, error: bucketError } = await adminDb.storage.getBucket("project-deliveries");
+  if (bucketError) {
+    const statusCode = String((bucketError as { statusCode?: string | number }).statusCode || "");
+    if (statusCode === "404" || /bucket not found/i.test(bucketError.message || "")) return;
+    throw new Error("Imeshindikana kuthibitisha hifadhi ya delivery: " + bucketError.message);
+  }
+  if (!bucket) return;
   const storage = adminDb.storage.from("project-deliveries");
   const paths: string[] = [];
   let offset = 0;
