@@ -189,6 +189,26 @@ Deno.serve(async (req) => {
         return json({ error: "Faili la picha halijasomeka. Chagua picha nyingine." }, 400);
       }
 
+      // Confirm the bucket exists and is public before writing the homepage image.
+      const { data: bucket, error: bucketError } = await adminDb.storage.getBucket("site-assets");
+      if (bucketError || !bucket) {
+        const { error: createBucketError } = await adminDb.storage.createBucket("site-assets", {
+          public: true,
+          fileSizeLimit: 5 * 1024 * 1024,
+          allowedMimeTypes: allowedTypes,
+        });
+        if (createBucketError && !/already exists/i.test(createBucketError.message || "")) {
+          throw new Error("Bucket ya site-assets haipo na haikuweza kutengenezwa: " + createBucketError.message);
+        }
+      } else {
+        const { error: updateBucketError } = await adminDb.storage.updateBucket("site-assets", {
+          public: true,
+          fileSizeLimit: 5 * 1024 * 1024,
+          allowedMimeTypes: allowedTypes,
+        });
+        if (updateBucketError) throw new Error("Imeshindikana kusanidi bucket ya banner: " + updateBucketError.message);
+      }
+
       const { error: uploadError } = await adminDb.storage
         .from("site-assets")
         .upload("hero.jpg", bytes, {
@@ -197,7 +217,9 @@ Deno.serve(async (req) => {
           cacheControl: "0",
         });
 
-      if (uploadError) throw uploadError;
+      if (uploadError) {
+        throw new Error("Picha haijahifadhiwa kwenye site-assets/hero.jpg: " + uploadError.message);
+      }
 
       const { data: publicData } = adminDb.storage
         .from("site-assets")
