@@ -349,9 +349,11 @@ Deno.serve(async (req) => {
         if (msgError) throw msgError;
         messages = data || [];
       }
+      // Presence is supplementary. A missing or unavailable presence table must
+      // never prevent the admin dashboard from receiving its customer project list.
       const {data:presence,error:presenceError}=await adminDb.from("project_presence").select("project_id,is_typing,last_seen").eq("participant_role","customer");
-      if(presenceError)throw presenceError;
-      return json({ projects: projects || [], messages, presence: presence || [] });
+      if(presenceError) console.error("Optional customer presence lookup failed:", presenceError);
+      return json({ projects: projects || [], messages, presence: presenceError ? [] : (presence || []) });
     }
 
     if (action === "admin_delivery") {
