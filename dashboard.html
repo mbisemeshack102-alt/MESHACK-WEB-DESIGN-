@@ -450,7 +450,7 @@ completedDeliveryButton.addEventListener('click',async()=>{
   document.getElementById('completedDeliveryNotes').value='';
   await loadProjects();
   out.textContent='Link imetumwa kwa mafanikio. Mteja anaweza kubonyeza link kupakua faili.';
- }catch(error){out.textContent='Link haikutumwa: '+(error.message||String(error));}
+ }catch(error){const message=error.message||String(error);out.textContent=/Unknown action/i.test(message)?'HAIJATUMWA: Supabase Function project-portal ina toleo la zamani. Deploy upya Function project-portal kwa kutumia supabase/functions/project-portal/index.ts, kisha refresh dashibodi.':'Link haikutumwa: '+message;}
  finally{completedDeliveryButton.disabled=false;}
 });
 
