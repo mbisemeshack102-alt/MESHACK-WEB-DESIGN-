@@ -55,18 +55,16 @@
 <p>Chagua mteja, jaza taarifa za kazi iliyokamilika, kisha itume kwenye ukurasa wake wa kupokea kazi.</p>
 <label for="deliveryProjectSelect">Chagua mteja / mradi</label>
 <select id="deliveryProjectSelect" style="width:100%;padding:13px;margin:10px 0;background:#071426;color:#edf4ff;border:1px solid #36506e;border-radius:8px"><option value="">Chagua mradi wa mteja...</option></select>
-<label for="completedDeliveryTitle">Jina la kazi iliyokamilika</label>
-<input id="completedDeliveryTitle" name="completed-work-title" autocomplete="off" autocapitalize="sentences" placeholder="Mfano: Tovuti ya mwisho">
-<label for="completedDeliveryPreview">Link ya kuona kazi (hiari)</label>
-<input id="completedDeliveryPreview" name="completed-work-preview-url" type="url" autocomplete="off" inputmode="url" placeholder="https://...">
-<label for="completedDeliveryFile">Pakia faili la kazi moja kwa moja</label>
-<input id="completedDeliveryFile" name="completed-work-file" type="file" accept=".pdf,.zip,.rar,.7z,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.html,.css,.js,.txt,.jpg,.jpeg,.png,.webp,.mp4,.mov,.mp3,.wav" style="background:#071426;color:#fff">
-<small>PDF, ZIP, DOCX, picha, video na aina nyingine za kazi. Ukubwa wa juu MB 50.</small>
+<label for="completedDeliveryTitle">Jina la kazi / faili</label>
+<input id="completedDeliveryTitle" name="completed-work-title" autocomplete="off" autocapitalize="sentences" placeholder="Mfano: Android App (APK)">
+<label for="completedDeliveryDownload">Link ya kupakua faili (inahitajika)</label>
+<input id="completedDeliveryDownload" name="completed-work-download-url" type="url" autocomplete="url" inputmode="url" placeholder="https://..." required>
+<small>Weka link ya moja kwa moja au link ya kushare faili. Inakubali APK, ZIP, PDF, DOCX, picha, video na aina nyingine zote. Hakuna kupakia faili hapa.</small>
 <label for="completedDeliveryNotes">Ujumbe / maelezo kwa mteja (hiari)</label>
 <input id="completedDeliveryNotes" name="completed-work-notes" autocomplete="off" placeholder="Andika ujumbe kwa mteja...">
-<button id="sendCompletedDelivery" type="button">TUMA KAZI KWA MTEJA</button>
+<button id="sendCompletedDelivery" type="button">TUMA LINK KWA MTEJA</button>
 <p id="completedDeliveryStatus" role="status" aria-live="polite"></p>
-<small>Kazi itatokea kwenye ukurasa wa mteja: client-delivery.html. Mteja atafungua kwa Project Code na Private Access Key yake.</small>
+<small>Mteja ataingia kwenye client-delivery.html kwa Project Code na Private Access Key, kisha atabonyeza link kupakua kazi yake.</small>
 </div>
 <div class="panel data-panel" id="projectsPanel">
 <h2>Submit Work / Miradi ya Wateja <span id="projectsCount">(0)</span></h2>
@@ -435,30 +433,24 @@ const completedDeliveryButton=document.getElementById('sendCompletedDelivery');
 completedDeliveryButton.addEventListener('click',async()=>{
  const projectId=document.getElementById('deliveryProjectSelect').value;
  const title=document.getElementById('completedDeliveryTitle').value.trim();
- const previewUrl=document.getElementById('completedDeliveryPreview').value.trim();
- const file=document.getElementById('completedDeliveryFile').files[0];
+ const downloadUrl=document.getElementById('completedDeliveryDownload').value.trim();
  const notes=document.getElementById('completedDeliveryNotes').value.trim();
  const out=document.getElementById('completedDeliveryStatus');
  if(!projectId){out.textContent='Chagua mteja / mradi kwanza.';return;}
- if(title.length<2){out.textContent='Andika jina la kazi iliyokamilika.';return;}
- if(!file){out.textContent='Chagua faili la kazi kutoka kwenye simu yako.';return;}
- if(file.size>50*1024*1024){out.textContent='Faili limezidi MB 50. Chagua faili dogo.';return;}
+ if(title.length<2){out.textContent='Andika jina la kazi au faili.';return;}
+ let parsedUrl;
+ try{parsedUrl=new URL(downloadUrl);}catch(_){out.textContent='Weka link sahihi ya kupakua.';return;}
+ if(parsedUrl.protocol!=='https:'){out.textContent='Link lazima ianze na https:// ili mteja aweze kuifungua kwa usalama.';return;}
  completedDeliveryButton.disabled=true;
  try{
-  out.textContent='Inaandaa sehemu salama ya kupakia faili...';
-  const signed=await projectApi({action:'admin_delivery_upload_url',projectId,fileName:file.name,contentType:file.type||'application/octet-stream',fileSize:file.size});
-  out.textContent='Inapakia faili '+file.name+'...';
-  const {data:uploadData,error:uploadError}=await client.storage.from('project-deliveries').uploadToSignedUrl(signed.path,signed.token,file,{contentType:file.type||'application/octet-stream',upsert:false});
-  if(uploadError)throw uploadError;
-  out.textContent='Faili limepakiwa. Inatuma kwa mteja...';
-  await projectApi({action:'admin_delivery',projectId,title,previewUrl,downloadUrl:'storage://'+signed.path,notes});
+  out.textContent='Inatuma link ya kazi kwa mteja...';
+  await projectApi({action:'admin_delivery',projectId,title,previewUrl:'',downloadUrl,notes});
   document.getElementById('completedDeliveryTitle').value='';
-  document.getElementById('completedDeliveryPreview').value='';
-  document.getElementById('completedDeliveryFile').value='';
+  document.getElementById('completedDeliveryDownload').value='';
   document.getElementById('completedDeliveryNotes').value='';
   await loadProjects();
-  out.textContent='Faili limepakiwa na kazi imetumwa kwa mteja. Mteja ataweza kulipakua kwenye ukurasa wake.';
- }catch(error){out.textContent='Upakiaji haukufanikiwa: '+(error.message||String(error));}
+  out.textContent='Link imetumwa kwa mafanikio. Mteja anaweza kubonyeza link kupakua faili.';
+ }catch(error){out.textContent='Link haikutumwa: '+(error.message||String(error));}
  finally{completedDeliveryButton.disabled=false;}
 });
 
