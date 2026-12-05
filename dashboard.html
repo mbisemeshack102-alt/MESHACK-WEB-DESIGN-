@@ -457,24 +457,33 @@ bannerFile.addEventListener('change',()=>{
  bannerPreview.src=selectedBannerUrl;bannerPreview.hidden=false;
  bannerStatus.textContent='Preview iko tayari. Bonyeza Save / Update Banner kuhifadhi.';
 });
+function bannerFileToBase64(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>{
+   const result=String(reader.result||'');
+   const comma=result.indexOf(',');
+   if(comma<0){reject(new Error('Imeshindikana kusoma picha.'));return;}
+   resolve(result.slice(comma+1));
+  };
+  reader.onerror=()=>reject(new Error('Imeshindikana kusoma picha kutoka kwenye simu.'));
+  reader.readAsDataURL(file);
+ });
+}
 document.getElementById('uploadBanner').addEventListener('click',async()=>{
  const file=bannerFile.files&&bannerFile.files[0];
  if(!file){bannerStatus.textContent='Chagua picha kwanza.';return;}
  const button=document.getElementById('uploadBanner');
- button.disabled=true;bannerStatus.textContent='Inahifadhi banner...';
+ button.disabled=true;bannerStatus.textContent='Inatuma picha kwa seva salama...';
  try{
-  const {data:{session},error:sessionError}=await client.auth.getSession();
-  if(sessionError)throw sessionError;
-  if(!session)throw new Error('Session imeisha. Ingia tena kama admin.');
-  const {error}=await client.storage.from('site-assets').upload('hero.jpg',file,{
-   upsert:true,contentType:file.type,cacheControl:'0'
-  });
-  if(error)throw error;
-  bannerStatus.textContent='Banner imehifadhiwa. Refresh homepage uone picha mpya.';
+  const fileBase64=await bannerFileToBase64(file);
+  const result=await projectApi({action:'admin_banner_upload',fileBase64,contentType:file.type});
+  if(!result||!result.success)throw new Error('Seva haikuthibitisha kuhifadhi banner.');
+  bannerStatus.textContent='Banner imehifadhiwa kikamilifu. Refresh homepage uone picha mpya.';
   bannerFile.value='';
  }catch(error){
   const message=error&&error.message?error.message:String(error);
-  bannerStatus.textContent='Upload imeshindikana: '+message+(message.toLowerCase().includes('row-level security')?' (Storage policy inahitaji kurekebishwa.)':'');
+  bannerStatus.textContent='Upload imeshindikana: '+message;
  }finally{button.disabled=false;}
 });
 
