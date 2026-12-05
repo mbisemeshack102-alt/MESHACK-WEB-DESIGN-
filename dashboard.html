@@ -56,13 +56,13 @@
 <label for="deliveryProjectSelect">Chagua mteja / mradi</label>
 <select id="deliveryProjectSelect" style="width:100%;padding:13px;margin:10px 0;background:#071426;color:#edf4ff;border:1px solid #36506e;border-radius:8px"><option value="">Chagua mradi wa mteja...</option></select>
 <label for="completedDeliveryTitle">Jina la kazi iliyokamilika</label>
-<input id="completedDeliveryTitle" placeholder="Mfano: Tovuti ya mwisho">
+<input id="completedDeliveryTitle" name="completed-work-title" autocomplete="off" autocapitalize="sentences" placeholder="Mfano: Tovuti ya mwisho">
 <label for="completedDeliveryPreview">Link ya kuona kazi (hiari)</label>
-<input id="completedDeliveryPreview" type="url" placeholder="https://...">
+<input id="completedDeliveryPreview" name="completed-work-preview-url" type="url" autocomplete="off" inputmode="url" placeholder="https://...">
 <label for="completedDeliveryDownload">Link ya kupakua kazi (hiari)</label>
-<input id="completedDeliveryDownload" type="url" placeholder="https://...">
+<input id="completedDeliveryDownload" name="completed-work-download-url" type="url" autocomplete="off" inputmode="url" placeholder="https://...">
 <label for="completedDeliveryNotes">Ujumbe / maelezo kwa mteja (hiari)</label>
-<input id="completedDeliveryNotes" placeholder="Andika ujumbe kwa mteja...">
+<input id="completedDeliveryNotes" name="completed-work-notes" autocomplete="off" placeholder="Andika ujumbe kwa mteja...">
 <button id="sendCompletedDelivery" type="button">TUMA KAZI KWA MTEJA</button>
 <p id="completedDeliveryStatus" role="status" aria-live="polite"></p>
 <small>Kazi itatokea kwenye ukurasa wa mteja: client-delivery.html. Mteja atafungua kwa Project Code na Private Access Key yake.</small>
@@ -302,7 +302,7 @@ async function projectApi(payload){
 function makeField(labelText,placeholder,value=''){
  const wrap=document.createElement('label');wrap.style.display='block';wrap.style.margin='10px 0';
  wrap.textContent=labelText;
- const input=document.createElement('input');input.placeholder=placeholder;input.value=value;wrap.appendChild(input);
+ const input=document.createElement('input');input.placeholder=placeholder;input.value=value;input.autocomplete='off';wrap.appendChild(input);
  return {wrap,input};
 }
 function populateDeliveryProjectOptions(projects){
