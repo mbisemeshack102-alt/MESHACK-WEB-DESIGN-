@@ -15,6 +15,34 @@ async function hashToken(token: string) {
 }
 function validEmail(value: string) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
 
+async function removeProjectDeliveryFiles(adminDb: ReturnType<typeof createClient>, projectId: string) {
+  const storage = adminDb.storage.from("project-deliveries");
+  const paths: string[] = [];
+  let offset = 0;
+  while (true) {
+    const { data, error } = await storage.list(projectId, { limit: 1000, offset });
+    if (error) throw new Error("Imeshindikana kusoma faili za mradi kabla ya kufuta: " + error.message);
+    const entries = data || [];
+    for (const entry of entries) {
+      if (entry.id) paths.push(projectId + "/" + entry.name);
+    }
+    if (entries.length < 1000) break;
+    offset += entries.length;
+  }
+  for (let i = 0; i < paths.length; i += 100) {
+    const { error } = await storage.remove(paths.slice(i, i + 100));
+    if (error) throw new Error("Imeshindikana kufuta faili za mradi: " + error.message);
+  }
+}
+
+async function removeSingleDeliveryFile(adminDb: ReturnType<typeof createClient>, projectId: string, marker: string) {
+  if (!marker.startsWith("storage://")) return;
+  const path = marker.slice("storage://".length);
+  if (!path.startsWith(projectId + "/")) return;
+  const { error } = await adminDb.storage.from("project-deliveries").remove([path]);
+  if (error) console.error("Could not remove uncommitted delivery file:", error);
+}
+
 async function notifyAdminDevices(adminDb: ReturnType<typeof createClient>, url: string, anonKey: string, serviceKey: string, title: string, message: string) {
   const pushToken = Deno.env.get("PUSH_SEND_TOKEN");
   if (!pushToken) return;
@@ -380,6 +408,9 @@ Deno.serve(async (req) => {
         return json({ error: "Futa mradi kwanza kabla ya kuufuta kabisa." }, 409);
       }
 
+      // Clean private Storage files before deleting the project's database records.
+      await removeProjectDeliveryFiles(adminDb, projectId);
+
       const { error: presenceError } = await adminDb
         .from("project_presence").delete().eq("project_id", projectId);
       if (presenceError) throw presenceError;
@@ -461,8 +492,9 @@ Deno.serve(async (req) => {
         .update({ status: "delivered", updated_at: new Date().toISOString() })
         .eq("id", projectId);
       if (statusUpdateError) {
-        // Avoid leaving a delivery record behind when the project status could not be updated.
+        // Roll back the delivery row and its private file when publishing fails.
         await adminDb.from("project_deliveries").delete().eq("id", delivery.id);
+        await removeSingleDeliveryFile(adminDb, projectId, downloadUrl);
         throw statusUpdateError;
       }
 
