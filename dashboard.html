@@ -50,6 +50,23 @@
 <p id="subscribersStatus" role="status">Bado haijapakiwa.</p>
 <div id="subscribersData"></div>
 </div>
+<div class="panel data-panel" id="completedDeliveryPanel">
+<h2>Tuma Kazi Iliyokamilika kwa Mteja</h2>
+<p>Chagua mteja, jaza taarifa za kazi iliyokamilika, kisha itume kwenye ukurasa wake wa kupokea kazi.</p>
+<label for="deliveryProjectSelect">Chagua mteja / mradi</label>
+<select id="deliveryProjectSelect" style="width:100%;padding:13px;margin:10px 0;background:#071426;color:#edf4ff;border:1px solid #36506e;border-radius:8px"><option value="">Chagua mradi wa mteja...</option></select>
+<label for="completedDeliveryTitle">Jina la kazi iliyokamilika</label>
+<input id="completedDeliveryTitle" placeholder="Mfano: Tovuti ya mwisho">
+<label for="completedDeliveryPreview">Link ya kuona kazi (hiari)</label>
+<input id="completedDeliveryPreview" type="url" placeholder="https://...">
+<label for="completedDeliveryDownload">Link ya kupakua kazi (hiari)</label>
+<input id="completedDeliveryDownload" type="url" placeholder="https://...">
+<label for="completedDeliveryNotes">Ujumbe / maelezo kwa mteja (hiari)</label>
+<input id="completedDeliveryNotes" placeholder="Andika ujumbe kwa mteja...">
+<button id="sendCompletedDelivery" type="button">TUMA KAZI KWA MTEJA</button>
+<p id="completedDeliveryStatus" role="status" aria-live="polite"></p>
+<small>Kazi itatokea kwenye ukurasa wa mteja: client-delivery.html. Mteja atafungua kwa Project Code na Private Access Key yake.</small>
+</div>
 <div class="panel data-panel" id="projectsPanel">
 <h2>Submit Work / Miradi ya Wateja <span id="projectsCount">(0)</span></h2>
 <p class="muted">Ona maombi mapya, badili hali, jibu wateja na tuma link za kazi zilizokamilika.</p>
@@ -288,12 +305,27 @@ function makeField(labelText,placeholder,value=''){
  const input=document.createElement('input');input.placeholder=placeholder;input.value=value;wrap.appendChild(input);
  return {wrap,input};
 }
+function populateDeliveryProjectOptions(projects){
+ const select=document.getElementById('deliveryProjectSelect');
+ if(!select)return;
+ const previous=select.value;
+ select.replaceChildren();
+ const first=document.createElement('option');first.value='';first.textContent='Chagua mradi wa mteja...';select.appendChild(first);
+ projects.forEach(project=>{
+  const option=document.createElement('option');
+  option.value=project.id;
+  option.textContent=project.project_code+' · '+project.customer_name+' · '+project.service;
+  select.appendChild(option);
+ });
+ if(projects.some(project=>String(project.id)===previous))select.value=previous;
+}
 async function loadProjects(){
  const out=document.getElementById('projectsStatus'),target=document.getElementById('projectsData'),btn=document.getElementById('refreshProjects');
  btn.disabled=true;out.textContent='Inapakia miradi...';
  try{
   const data=await projectApi({action:'admin_list'});
   const projects=data.projects||[];
+  populateDeliveryProjectOptions(projects);
   document.getElementById('projectsCount').textContent='('+projects.length+')';
   target.replaceChildren();
   if(!projects.length){target.textContent='Bado hakuna kazi zilizowasilishwa.';out.textContent='Imepakiwa.';return;}
@@ -378,6 +410,30 @@ async function loadProjects(){
  }catch(error){target.textContent='';out.textContent='Imeshindikana kupakia miradi: '+error.message;}
  finally{btn.disabled=false;}
 }
+
+const completedDeliveryButton=document.getElementById('sendCompletedDelivery');
+completedDeliveryButton.addEventListener('click',async()=>{
+ const projectId=document.getElementById('deliveryProjectSelect').value;
+ const title=document.getElementById('completedDeliveryTitle').value.trim();
+ const previewUrl=document.getElementById('completedDeliveryPreview').value.trim();
+ const downloadUrl=document.getElementById('completedDeliveryDownload').value.trim();
+ const notes=document.getElementById('completedDeliveryNotes').value.trim();
+ const out=document.getElementById('completedDeliveryStatus');
+ if(!projectId){out.textContent='Chagua mteja / mradi kwanza.';return;}
+ if(title.length<2){out.textContent='Andika jina la kazi iliyokamilika.';return;}
+ completedDeliveryButton.disabled=true;out.textContent='Inatuma kazi kwa mteja...';
+ try{
+  await projectApi({action:'admin_delivery',projectId,title,previewUrl,downloadUrl,notes});
+  document.getElementById('completedDeliveryTitle').value='';
+  document.getElementById('completedDeliveryPreview').value='';
+  document.getElementById('completedDeliveryDownload').value='';
+  document.getElementById('completedDeliveryNotes').value='';
+  await loadProjects();
+  out.textContent='Kazi iliyokamilika imetumwa kwa mteja. Ataiona kwenye ukurasa wake wa kupokea kazi.';
+ }catch(error){out.textContent='Kazi haikutumwa: '+(error.message||String(error));}
+ finally{completedDeliveryButton.disabled=false;}
+});
+
 
 
 async function loadDeletedProjects(){
@@ -577,6 +633,54 @@ fr:{'Private admin dashboard':'Tableau de bord privé','Language:':'Langue :','A
 ar:{'Private admin dashboard':'لوحة تحكم خاصة','Language:':'اللغة:','Admin sign in':'تسجيل دخول المسؤول','Use your admin account from Supabase Authentication.':'استخدم حساب المسؤول في Supabase Authentication.','Admin email':'بريد المسؤول','Password':'كلمة المرور','Sign in':'تسجيل الدخول','Forgot password?':'هل نسيت كلمة المرور؟','Set a new password':'تعيين كلمة مرور جديدة','New password (at least 6 characters)':'كلمة مرور جديدة (6 أحرف على الأقل)','Update password':'تحديث كلمة المرور','Dashboard':'لوحة التحكم','Umeingia kama admin.':'تم تسجيل الدخول كمسؤول.','Messages':'الرسائل','Refresh messages':'تحديث الرسائل','Tafuta kwa jina, email au ujumbe...':'ابحث بالاسم أو البريد أو الرسالة...','Bado haijapakiwa.':'لم يتم التحميل بعد.','Ujumbe kamili':'الرسالة كاملة','Funga ujumbe':'إغلاق الرسالة','Soma':'عرض','Futa':'حذف','Hakuna ujumbe unaolingana na utafutaji.':'لا توجد رسائل تطابق البحث.','Subscribers':'المشتركون','Refresh subscribers':'تحديث المشتركين','Hakuna taarifa zilizopatikana.':'لم يتم العثور على بيانات.','Submit Work / Miradi ya Wateja':'مشاريع العملاء','Ona maombi mapya, badili hali, jibu wateja na tuma link za kazi zilizokamilika.':'اعرض الطلبات الجديدة وغيّر الحالة ورد على العملاء وأرسل روابط الأعمال المكتملة.','Refresh projects':'تحديث المشاريع','Bado hakuna kazi zilizowasilishwa.':'لم يتم إرسال أي مشاريع بعد.','Miradi iliyofutwa / Deleted projects':'المشاريع المحذوفة','Angalia miradi iliyofutwa':'عرض المشاريع المحذوفة','Website Pricing / Bei za Huduma':'أسعار خدمات المواقع','Badili, ongeza au futa bei. Mabadiliko yataonekana kwenye homepage.':'عدّل الأسعار أو أضفها أو احذفها. ستظهر التغييرات في الصفحة الرئيسية.','+ Ongeza huduma':'+ إضافة خدمة','Refresh prices':'تحديث الأسعار','Badili nenosiri la Admin':'تغيير كلمة مرور المسؤول','Nenosiri jipya (angalau herufi 8)':'كلمة مرور جديدة (8 أحرف على الأقل)','Rudia nenosiri jipya':'أعد كتابة كلمة المرور','Hifadhi nenosiri jipya':'حفظ كلمة المرور الجديدة','Banner Management / Badili Picha ya Banner':'إدارة صورة البانر','Chagua picha mpya kutoka kwenye simu yako. Picha itaonekana kwenye homepage baada ya kuhifadhi.':'اختر صورة جديدة من هاتفك. ستظهر في الصفحة الرئيسية بعد الحفظ.','Banner preview':'معاينة البانر','Save / Update Banner':'حفظ / تحديث البانر','JPG, PNG au WEBP. Ukubwa usizidi MB 5. Admin pekee ndiye anayeweza kubadilisha banner.':'JPG أو PNG أو WEBP، بحد أقصى 5 ميغابايت. المسؤول فقط يمكنه تغيير البانر.','Sign out':'تسجيل الخروج','← Back to website':'العودة إلى الموقع ←','Jina la huduma':'اسم الخدمة','Maelezo':'الوصف','Bei (weka 0 kwa bei ya makubaliano)':'السعر (أدخل 0 للسعر بالاتفاق)','Onyesha kwenye homepage':'إظهار في الصفحة الرئيسية','Mpangilio':'ترتيب العرض','Hifadhi bei':'حفظ السعر','Futa huduma':'حذف الخدمة','Imepakiwa. Inaonyesha hadi rekodi 100.':'تم التحميل. عرض حتى 100 سجل.','Inapakia...':'جارٍ التحميل...','Imepakiwa.':'تم التحميل.','Bei imehifadhiwa.':'تم حفظ السعر.','Bei zimepakiwa.':'تم تحميل الأسعار.','Mteja: Hali haijulikani':'العميل: الحالة غير معروفة','Imekamilika':'مكتمل','Inakaguliwa':'قيد المراجعة','Imekubaliwa':'مقبول','Inaendelea':'قيد التنفيذ','Imewasilishwa':'تم التسليم','Imekataliwa':'مرفوض','Weka nenosiri jipya.':'أدخل كلمة مرور جديدة.','Nenosiri liwe na angalau herufi 8.':'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.','Nenosiri mbili hazifanani.':'كلمتا المرور غير متطابقتين.','Nenosiri limebadilishwa kikamilifu.':'تم تغيير كلمة المرور بنجاح.','Chagua picha kwanza.':'اختر صورة أولاً.','Banner imehifadhiwa. Refresh homepage uone picha mpya.':'تم حفظ البانر. حدّث الصفحة الرئيسية لرؤية الصورة الجديدة.','Umetoka kwenye admin.':'تم تسجيل الخروج من لوحة التحكم.',"Tuma kazi kwa mteja":"إرسال العمل المكتمل إلى العميل","Jina la delivery":"اسم العمل","Mfano: Website final version":"مثال: النسخة النهائية للموقع","Live preview URL (hiari)":"رابط المعاينة المباشرة (اختياري)","Download link (hiari)":"رابط التنزيل (اختياري)","Maelezo (hiari)":"ملاحظات (اختياري)","Maelezo ya kazi...":"اكتب تفاصيل العمل...","Publish delivery":"إرسال العمل المكتمل","Weka jina la delivery.":"أدخل اسم العمل.","Delivery haikutumwa: ":"تعذر إرسال العمل: ","Delivery imechapishwa kwa ":"تم إرسال العمل المكتمل إلى "},
 ha:{'Private admin dashboard':'Dashboard na sirri na mai gudanarwa','Language:':'Harshe:','Admin sign in':'Shiga a matsayin admin','Use your admin account from Supabase Authentication.':'Yi amfani da asusun admin ɗinka na Supabase Authentication.','Admin email':'Imel na admin','Password':'Kalmar sirri','Sign in':'Shiga','Forgot password?':'Ka manta kalmar sirri?','Set a new password':'Saita sabuwar kalmar sirri','New password (at least 6 characters)':'Sabuwar kalmar sirri (aƙalla haruffa 6)','Update password':'Sabunta kalmar sirri','Dashboard':'Dashboard','Umeingia kama admin.':'Ka shiga a matsayin admin.','Messages':'Saƙonni','Refresh messages':'Sabunta saƙonni','Tafuta kwa jina, email au ujumbe...':'Nemo da suna, imel ko saƙo...','Bado haijapakiwa.':'Ba a loda ba tukuna.','Ujumbe kamili':'Cikakken saƙo','Funga ujumbe':'Rufe saƙo','Soma':'Duba','Futa':'Share','Hakuna ujumbe unaolingana na utafutaji.':'Babu saƙon da ya dace da binciken.','Subscribers':'Masu rajista','Refresh subscribers':'Sabunta masu rajista','Hakuna taarifa zilizopatikana.':'Ba a sami bayanai ba.','Submit Work / Miradi ya Wateja':'Ayyukan Abokan Ciniki','Ona maombi mapya, badili hali, jibu wateja na tuma link za kazi zilizokamilika.':'Duba sabbin buƙatu, canza matsayi, amsa abokan ciniki kuma aika hanyoyin ayyukan da aka kammala.','Refresh projects':'Sabunta ayyuka','Bado hakuna kazi zilizowasilishwa.':'Ba a aika da wani aiki ba tukuna.','Miradi iliyofutwa / Deleted projects':'Ayyukan da aka goge','Angalia miradi iliyofutwa':'Duba ayyukan da aka goge','Website Pricing / Bei za Huduma':'Farashin Ayyukan Yanar Gizo','Badili, ongeza au futa bei. Mabadiliko yataonekana kwenye homepage.':'Canza, ƙara ko share farashi. Canje-canje za bayyana a shafin farko.','+ Ongeza huduma':'+ Ƙara sabis','Refresh prices':'Sabunta farashi','Badili nenosiri la Admin':'Canza kalmar sirrin admin','Nenosiri jipya (angalau herufi 8)':'Sabuwar kalmar sirri (aƙalla haruffa 8)','Rudia nenosiri jipya':'Sake shigar da kalmar sirri','Hifadhi nenosiri jipya':'Ajiye sabuwar kalmar sirri','Banner Management / Badili Picha ya Banner':'Gudanar da Hoton Banner','Chagua picha mpya kutoka kwenye simu yako. Picha itaonekana kwenye homepage baada ya kuhifadhi.':'Zaɓi sabon hoto daga wayarka. Zai bayyana a shafin farko bayan adanawa.','Banner preview':'Duba banner','Save / Update Banner':'Ajiye / Sabunta Banner','JPG, PNG au WEBP. Ukubwa usizidi MB 5. Admin pekee ndiye anayeweza kubadilisha banner.':'JPG, PNG ko WEBP. Kada ya wuce MB 5. Admin kaɗai zai iya canza banner.','Sign out':'Fita','← Back to website':'← Koma shafin yanar gizo','Jina la huduma':'Sunan sabis','Maelezo':'Bayani','Bei (weka 0 kwa bei ya makubaliano)':'Farashi (saka 0 don yarjejeniya)','Onyesha kwenye homepage':'Nuna a shafin farko','Mpangilio':'Jerin nunawa','Hifadhi bei':'Ajiye farashi','Futa huduma':'Share sabis','Imepakiwa. Inaonyesha hadi rekodi 100.':'An loda. Ana nuna bayanai har 100.','Inapakia...':'Ana lodawa...','Imepakiwa.':'An loda.','Bei imehifadhiwa.':'An ajiye farashi.','Bei zimepakiwa.':'An loda farashi.','Mteja: Hali haijulikani':'Abokin ciniki: ba a san matsayi ba','Imekamilika':'An kammala','Inakaguliwa':'Ana dubawa','Imekubaliwa':'An amince','Inaendelea':'Ana ci gaba','Imewasilishwa':'An miƙa','Imekataliwa':'An ƙi','Weka nenosiri jipya.':'Shigar da sabuwar kalmar sirri.','Nenosiri liwe na angalau herufi 8.':'Kalmar sirri ta ƙunshi aƙalla haruffa 8.','Nenosiri mbili hazifanani.':'Kalmomin sirri ba su dace ba.','Nenosiri limebadilishwa kikamilifu.':'An canza kalmar sirri cikin nasara.','Chagua picha kwanza.':'Da farko zaɓi hoto.','Banner imehifadhiwa. Refresh homepage uone picha mpya.':'An ajiye banner. Sabunta shafin farko don ganin sabon hoto.','Umetoka kwenye admin.':'Ka fita daga dashboard na admin.',"Tuma kazi kwa mteja":"Aika aikin da aka kammala ga abokin ciniki","Jina la delivery":"Sunan aiki","Mfano: Website final version":"Misali: Gidan yanar gizo na ƙarshe","Live preview URL (hiari)":"Hanyar duba aiki kai tsaye (na zaɓi)","Download link (hiari)":"Hanyar sauke aiki (na zaɓi)","Maelezo (hiari)":"Bayani (na zaɓi)","Maelezo ya kazi...":"Rubuta bayanin aikin...","Publish delivery":"Aika aikin da aka kammala","Weka jina la delivery.":"Shigar da sunan aikin.","Delivery haikutumwa: ":"Ba a aika aikin ba: ","Delivery imechapishwa kwa ":"An aika aikin da aka kammala ga "}
 };
+Object.assign(dict.en,{
+'Tuma Kazi Iliyokamilika kwa Mteja':'Send Completed Work to Customer',
+'Chagua mteja / mradi':'Select customer / project',
+'Chagua mradi wa mteja...':'Select a customer project...',
+'Jina la kazi iliyokamilika':'Completed work title',
+'Mfano: Tovuti ya mwisho':'Example: Final website',
+'Link ya kuona kazi (hiari)':'Work preview link (optional)',
+'Link ya kupakua kazi (hiari)':'Work download link (optional)',
+'Ujumbe / maelezo kwa mteja (hiari)':'Message / notes for customer (optional)',
+'Andika ujumbe kwa mteja...':'Write a message to the customer...',
+'TUMA KAZI KWA MTEJA':'SEND WORK TO CUSTOMER',
+'Chagua mteja / mradi kwanza.':'Select a customer / project first.',
+'Andika jina la kazi iliyokamilika.':'Enter the completed work title.',
+'Inatuma kazi kwa mteja...':'Sending work to customer...',
+'Kazi iliyokamilika imetumwa kwa mteja. Ataiona kwenye ukurasa wake wa kupokea kazi.':'Completed work sent. The customer can see it in their delivery portal.',
+'Kazi haikutumwa:':'Work could not be sent:',
+'Kazi itatokea kwenye ukurasa wa mteja: client-delivery.html. Mteja atafungua kwa Project Code na Private Access Key yake.':'The work appears in the customer portal: client-delivery.html. The customer opens it using their Project Code and Private Access Key.'
+});
+Object.assign(dict.sw,{
+'Tuma Kazi Iliyokamilika kwa Mteja':'Tuma Kazi Iliyokamilika kwa Mteja',
+'Chagua mteja / mradi':'Chagua mteja / mradi',
+'Chagua mradi wa mteja...':'Chagua mradi wa mteja...',
+'Jina la kazi iliyokamilika':'Jina la kazi iliyokamilika',
+'Mfano: Tovuti ya mwisho':'Mfano: Tovuti ya mwisho',
+'Link ya kuona kazi (hiari)':'Link ya kuona kazi (hiari)',
+'Link ya kupakua kazi (hiari)':'Link ya kupakua kazi (hiari)',
+'Ujumbe / maelezo kwa mteja (hiari)':'Ujumbe / maelezo kwa mteja (hiari)',
+'Andika ujumbe kwa mteja...':'Andika ujumbe kwa mteja...',
+'TUMA KAZI KWA MTEJA':'TUMA KAZI KWA MTEJA',
+'Chagua mteja / mradi kwanza.':'Chagua mteja / mradi kwanza.',
+'Andika jina la kazi iliyokamilika.':'Andika jina la kazi iliyokamilika.',
+'Inatuma kazi kwa mteja...':'Inatuma kazi kwa mteja...',
+'Kazi iliyokamilika imetumwa kwa mteja. Ataiona kwenye ukurasa wake wa kupokea kazi.':'Kazi iliyokamilika imetumwa kwa mteja. Ataiona kwenye ukurasa wake wa kupokea kazi.',
+'Kazi haikutumwa:':'Kazi haikutumwa:',
+'Kazi itatokea kwenye ukurasa wa mteja: client-delivery.html. Mteja atafungua kwa Project Code na Private Access Key yake.':'Kazi itaonekana kwenye ukurasa wa mteja: client-delivery.html. Mteja atafungua kwa Project Code na Private Access Key yake.'
+});
+Object.assign(dict.zh,{
+'Tuma Kazi Iliyokamilika kwa Mteja':'向客户发送已完成的工作','Chagua mteja / mradi':'选择客户 / 项目','Chagua mradi wa mteja...':'选择客户项目...','Jina la kazi iliyokamilika':'已完成工作名称','Mfano: Tovuti ya mwisho':'例如：最终版网站','Link ya kuona kazi (hiari)':'工作预览链接（可选）','Link ya kupakua kazi (hiari)':'工作下载链接（可选）','Ujumbe / maelezo kwa mteja (hiari)':'给客户的消息 / 备注（可选）','Andika ujumbe kwa mteja...':'给客户写消息...','TUMA KAZI KWA MTEJA':'发送工作给客户','Chagua mteja / mradi kwanza.':'请先选择客户 / 项目。','Andika jina la kazi iliyokamilika.':'请输入已完成工作的名称。','Inatuma kazi kwa mteja...':'正在发送工作给客户...','Kazi iliyokamilika imetumwa kwa mteja. Ataiona kwenye ukurasa wake wa kupokea kazi.':'已发送完成的工作。客户可在交付页面查看。','Kazi haikutumwa:':'发送失败：','Kazi itatokea kwenye ukurasa wa mteja: client-delivery.html. Mteja atafungua kwa Project Code na Private Access Key yake.':'工作将显示在客户门户 client-delivery.html，客户使用项目代码和私人访问密钥登录。'
+});
+Object.assign(dict.fr,{
+'Tuma Kazi Iliyokamilika kwa Mteja':'Envoyer le travail terminé au client','Chagua mteja / mradi':'Choisir le client / projet','Chagua mradi wa mteja...':'Choisir un projet client...','Jina la kazi iliyokamilika':'Nom du travail terminé','Mfano: Tovuti ya mwisho':'Exemple : site web final','Link ya kuona kazi (hiari)':'Lien d’aperçu (facultatif)','Link ya kupakua kazi (hiari)':'Lien de téléchargement (facultatif)','Ujumbe / maelezo kwa mteja (hiari)':'Message / notes au client (facultatif)','Andika ujumbe kwa mteja...':'Écrire un message au client...','TUMA KAZI KWA MTEJA':'ENVOYER AU CLIENT','Chagua mteja / mradi kwanza.':'Choisissez d’abord un client / projet.','Andika jina la kazi iliyokamilika.':'Saisissez le nom du travail terminé.','Inatuma kazi kwa mteja...':'Envoi au client...','Kazi iliyokamilika imetumwa kwa mteja. Ataiona kwenye ukurasa wake wa kupokea kazi.':'Le travail terminé a été envoyé. Le client peut le consulter dans son portail.','Kazi haikutumwa:':'Échec de l’envoi :','Kazi itatokea kwenye ukurasa wa mteja: client-delivery.html. Mteja atafungua kwa Project Code na Private Access Key yake.':'Le travail apparaîtra sur le portail client client-delivery.html. Le client utilisera son code projet et sa clé privée.'
+});
+Object.assign(dict.ar,{
+'Tuma Kazi Iliyokamilika kwa Mteja':'إرسال العمل المكتمل إلى العميل','Chagua mteja / mradi':'اختر العميل / المشروع','Chagua mradi wa mteja...':'اختر مشروع العميل...','Jina la kazi iliyokamilika':'اسم العمل المكتمل','Mfano: Tovuti ya mwisho':'مثال: الموقع النهائي','Link ya kuona kazi (hiari)':'رابط معاينة العمل (اختياري)','Link ya kupakua kazi (hiari)':'رابط تنزيل العمل (اختياري)','Ujumbe / maelezo kwa mteja (hiari)':'رسالة / ملاحظات للعميل (اختياري)','Andika ujumbe kwa mteja...':'اكتب رسالة للعميل...','TUMA KAZI KWA MTEJA':'إرسال العمل إلى العميل','Chagua mteja / mradi kwanza.':'اختر العميل / المشروع أولاً.','Andika jina la kazi iliyokamilika.':'أدخل اسم العمل المكتمل.','Inatuma kazi kwa mteja...':'جارٍ إرسال العمل إلى العميل...','Kazi iliyokamilika imetumwa kwa mteja. Ataiona kwenye ukurasa wake wa kupokea kazi.':'تم إرسال العمل المكتمل. يمكن للعميل رؤيته في بوابة التسليم.','Kazi haikutumwa:':'تعذر إرسال العمل:','Kazi itatokea kwenye ukurasa wa mteja: client-delivery.html. Mteja atafungua kwa Project Code na Private Access Key yake.':'سيظهر العمل في بوابة العميل client-delivery.html. يستخدم العميل رمز المشروع ومفتاح الوصول الخاص.'
+});
+Object.assign(dict.ha,{
+'Tuma Kazi Iliyokamilika kwa Mteja':'Aika aikin da aka kammala ga abokin ciniki','Chagua mteja / mradi':'Zaɓi abokin ciniki / aiki','Chagua mradi wa mteja...':'Zaɓi aikin abokin ciniki...','Jina la kazi iliyokamilika':'Sunan aikin da aka kammala','Mfano: Tovuti ya mwisho':'Misali: Gidan yanar gizo na ƙarshe','Link ya kuona kazi (hiari)':'Hanyar duba aiki (na zaɓi)','Link ya kupakua kazi (hiari)':'Hanyar sauke aiki (na zaɓi)','Ujumbe / maelezo kwa mteja (hiari)':'Saƙo / bayani ga abokin ciniki (na zaɓi)','Andika ujumbe kwa mteja...':'Rubuta saƙo ga abokin ciniki...','TUMA KAZI KWA MTEJA':'AIKA AIKI GA ABOKIN CINIKI','Chagua mteja / mradi kwanza.':'Da farko zaɓi abokin ciniki / aiki.','Andika jina la kazi iliyokamilika.':'Shigar da sunan aikin da aka kammala.','Inatuma kazi kwa mteja...':'Ana aika aiki ga abokin ciniki...','Kazi iliyokamilika imetumwa kwa mteja. Ataiona kwenye ukurasa wake wa kupokea kazi.':'An aika aikin da aka kammala. Abokin ciniki zai gan shi a shafinsa.','Kazi haikutumwa:':'Ba a aika aikin ba:','Kazi itatokea kwenye ukurasa wa mteja: client-delivery.html. Mteja atafungua kwa Project Code na Private Access Key yake.':'Aikin zai bayyana a shafin abokin ciniki client-delivery.html. Abokin ciniki zai yi amfani da Project Code da Private Access Key.'
+});
 const select=document.getElementById('language-switch');
 if(!select)return;
 const originals=new WeakMap(),attrs=new WeakMap();
