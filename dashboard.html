@@ -498,7 +498,7 @@ const bannerStatus=document.getElementById('bannerStatus');
 let selectedBannerUrl=null;
 bannerFile.addEventListener('change',()=>{
  const file=bannerFile.files&&bannerFile.files[0];
- selectedBannerUrl=null;
+ if(selectedBannerUrl){URL.revokeObjectURL(selectedBannerUrl);selectedBannerUrl=null;}
  if(!file){bannerPreview.hidden=true;bannerPreview.removeAttribute('src');return;}
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
   bannerStatus.textContent='Chagua picha ya JPG, PNG au WEBP.';
@@ -508,7 +508,6 @@ bannerFile.addEventListener('change',()=>{
   bannerStatus.textContent='Picha imezidi MB 5. Chagua picha ndogo.';
   bannerFile.value='';bannerPreview.hidden=true;return;
  }
- if(selectedBannerUrl)URL.revokeObjectURL(selectedBannerUrl);
  selectedBannerUrl=URL.createObjectURL(file);
  bannerPreview.src=selectedBannerUrl;bannerPreview.hidden=false;
  bannerStatus.textContent='Preview iko tayari. Bonyeza Save / Update Banner kuhifadhi.';
