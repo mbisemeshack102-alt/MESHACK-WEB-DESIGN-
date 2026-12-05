@@ -158,28 +158,57 @@ Deno.serve(async (req) => {
     if (adminError || !isAdmin) return json({ error: "Huruhusiwi kutumia sehemu hii." }, 403);
 
 
+    // ADMIN: upload or replace the homepage banner image
     if (action === "admin_banner_upload") {
       const encoded = String(body.fileBase64 || "");
       const contentType = String(body.contentType || "").toLowerCase();
-      if (!["image/jpeg", "image/png", "image/webp"].includes(contentType)) {
+      const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+      if (!allowedTypes.includes(contentType)) {
         return json({ error: "Chagua picha ya JPG, PNG au WEBP." }, 400);
       }
-      if (!encoded || encoded.length > 7_100_000 || !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) {
+      if (
+        !encoded ||
+        encoded.length > 7_100_000 ||
+        !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)
+      ) {
         return json({ error: "Picha haipo au imezidi ukubwa unaoruhusiwa (MB 5)." }, 400);
       }
-      const binary = atob(encoded);
-      if (binary.length > 5 * 1024 * 1024) {
-        return json({ error: "Picha imezidi MB 5." }, 400);
+
+      let bytes: Uint8Array;
+      try {
+        const binary = atob(encoded);
+        if (binary.length > 5 * 1024 * 1024) {
+          return json({ error: "Picha imezidi MB 5." }, 400);
+        }
+        bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+      } catch {
+        return json({ error: "Faili la picha halijasomeka. Chagua picha nyingine." }, 400);
       }
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      const { error: uploadError } = await adminDb.storage.from("site-assets").upload("hero.jpg", bytes, {
-        upsert: true,
-        contentType,
-        cacheControl: "0",
-      });
+
+      const { error: uploadError } = await adminDb.storage
+        .from("site-assets")
+        .upload("hero.jpg", bytes, {
+          upsert: true,
+          contentType,
+          cacheControl: "0",
+        });
+
       if (uploadError) throw uploadError;
-      return json({ success: true, path: "hero.jpg" });
+
+      const { data: publicData } = adminDb.storage
+        .from("site-assets")
+        .getPublicUrl("hero.jpg");
+
+      return json({
+        success: true,
+        path: "hero.jpg",
+        publicUrl: publicData.publicUrl,
+        message: "Banner imehifadhiwa. Refresh homepage kuona picha mpya.",
+      });
     }
 
     if (action === "admin_prices_list") {
