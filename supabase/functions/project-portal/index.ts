@@ -288,13 +288,6 @@ Deno.serve(async (req) => {
         if (createBucketError && !/already exists/i.test(createBucketError.message || "")) {
           throw new Error("Bucket ya site-assets haipo na haikuweza kutengenezwa: " + createBucketError.message);
         }
-      } else {
-        const { error: updateBucketError } = await adminDb.storage.updateBucket("site-assets", {
-          public: true,
-          fileSizeLimit: 5 * 1024 * 1024,
-          allowedMimeTypes: allowedTypes,
-        });
-        if (updateBucketError) throw new Error("Imeshindikana kusanidi bucket ya banner: " + updateBucketError.message);
       }
 
       const { error: uploadError } = await adminDb.storage
