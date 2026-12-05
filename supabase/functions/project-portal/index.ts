@@ -138,7 +138,7 @@ Deno.serve(async (req) => {
       const code = String(body.projectCode || "").trim().toUpperCase();
       const token = String(body.accessToken || "");
       if (!code || token.length < 32) return json({ error: "Weka namba ya kazi na siri ya kuifikia." }, 400);
-      const { data: project, error } = await adminDb.from("client_projects").select("*").eq("project_code", code).maybeSingle();
+      const { data: project, error } = await adminDb.from("client_projects").select("id,project_code,customer_name,customer_email,service,description,budget,deadline,status,created_at,updated_at,deleted_at").eq("project_code", code).maybeSingle();
       if (error) throw error;
       if (!project || project.deleted_at || project.access_token_hash !== await hashToken(token)) return json({ error: "Namba ya kazi au siri si sahihi." }, 403);
 
@@ -408,9 +408,9 @@ Deno.serve(async (req) => {
         return json({ error: "Futa mradi kwanza kabla ya kuufuta kabisa." }, 409);
       }
 
-      // Clean private Storage files before deleting the project's database records.
-      await removeProjectDeliveryFiles(adminDb, projectId);
-
+      // Remove dependent database rows first, then private files, and delete
+      // the parent row last. If Storage cleanup fails, the deleted project row
+      // remains available so the admin can retry this operation safely.
       const { error: presenceError } = await adminDb
         .from("project_presence").delete().eq("project_id", projectId);
       if (presenceError) throw presenceError;
@@ -422,6 +422,8 @@ Deno.serve(async (req) => {
       const { error: deliveriesError } = await adminDb
         .from("project_deliveries").delete().eq("project_id", projectId);
       if (deliveriesError) throw deliveriesError;
+
+      await removeProjectDeliveryFiles(adminDb, projectId);
 
       const { error: deleteError } = await adminDb
         .from("client_projects").delete().eq("id", projectId);
@@ -511,7 +513,7 @@ Deno.serve(async (req) => {
 
     if (action === "admin_message" || action === "admin_status") {
       const projectId = String(body.projectId || "");
-      const { data: project, error: projectError } = await adminDb.from("client_projects").select("id").eq("id", projectId).maybeSingle();
+      const { data: project, error: projectError } = await adminDb.from("client_projects").select("id").eq("id", projectId).is("deleted_at", null).maybeSingle();
       if (projectError) throw projectError;
       if (!project) return json({ error: "Kazi haijapatikana." }, 404);
       if (action === "admin_message") {
