@@ -703,11 +703,16 @@ async function init(){
   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
  });
  client.auth.onAuthStateChange((event,session)=>{
-  if(event==='PASSWORD_RECOVERY'){
-   login.style.display='block';app.style.display='none';
-   document.getElementById('recovery').hidden=false;
-   showMessage('Weka nenosiri jipya.');
-  }else showSession(session);
+  // Defer UI work until Supabase has released its auth lock.
+  // showSession() starts other Supabase requests, which must not run
+  // inside onAuthStateChange or they can stall the login flow.
+  setTimeout(()=>{
+   if(event==='PASSWORD_RECOVERY'){
+    login.style.display='block';app.style.display='none';
+    document.getElementById('recovery').hidden=false;
+    showMessage('Weka nenosiri jipya.');
+   }else showSession(session);
+  },0);
  });
  const {data,error}=await client.auth.getSession();
  if(error)showMessage('Session error: '+error.message);
@@ -716,7 +721,7 @@ async function init(){
 form.addEventListener('submit',async event=>{
  event.preventDefault();
  if(!client){showMessage('Supabase haijaunganishwa. Refresh ukurasa.');return;}
- const email=document.getElementById('email').value.trim();
+ const email=document.getElementById('email').value.trim().toLowerCase();
  const password=document.getElementById('password').value;
  if(!email||!password){showMessage('Weka email na password.');return;}
  signInButton.disabled=true;showMessage('Signing in...');
